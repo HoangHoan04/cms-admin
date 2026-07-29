@@ -140,17 +140,12 @@ export default function DeviceDetailPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <InfoItem label="Màn hình" value={data.screenName || data.name} />
                 <InfoItem label="Loại màn hình" value={data.screenType} />
-                <InfoItem label="Địa chỉ" value={data.address} />
                 <InfoItem label="Trạng thái" value={statusMeta.name} />
-                <InfoItem label="Đã xác thực" value={fmt(data.isAuthenticated)} />
                 <InfoItem label="Bố cục hiện tại" value={data.currentLayoutName} />
                 <InfoItem label="Mô tả" value={data.description} />
-                <InfoItem label="Nhãn" value={data.screenLabel} />
                 <InfoItem label="Hướng hiển thị" value={data.orientation} />
-                <InfoItem label="Độ phân giải" value={data.screenResolution || data.screenSize} />
-                <InfoItem label="Kích thước màn hình" value={data.screenSize} />
+                <InfoItem label="Độ phân giải" value={data.screenResolutions.name} />
                 <InfoItem
                   label="Ảnh chụp màn hình mới nhất"
                   value={
@@ -175,9 +170,6 @@ export default function DeviceDetailPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <InfoItem label="Dung lượng trống" value={fmt(data.storageFreeMb, " MB")} />
-                <InfoItem label="Tổng dung lượng" value={fmt(data.storageTotalMb, " MB")} />
-                <InfoItem label="Bộ nhớ rỗng %" value={fmt(data.ramEmptyPercent, "%")} />
                 <InfoItem label="Phiên bản" value={data.appVersion} />
                 <InfoItem label="Có được hỗ trợ không" value={fmt(data.isSupported)} />
                 <InfoItem label="Lệnh cuối cùng" value={data.lastCommandType} />
@@ -195,13 +187,7 @@ export default function DeviceDetailPage() {
                 <InfoItem label="Tên thiết bị" value={data.name} />
                 <InfoItem label="Mã thiết bị" value={data.deviceCode} />
                 <InfoItem label="Địa chỉ IP" value={data.ipAddress} />
-                <InfoItem label="Địa chỉ MAC" value={data.macAddress} />
-                <InfoItem label="Múi giờ" value={data.effectiveTimezone} />
-                <InfoItem label="Ngôn ngữ" value={data.language} />
-                <InfoItem label="Vĩ độ" value={data.latitude} />
-                <InfoItem label="Kinh độ" value={data.longitude} />
                 <InfoItem label="Chi nhánh" value={data.branch?.name} />
-                <InfoItem label="Đã đăng nhập" value={fmt(data.isLoggedIn)} />
                 <InfoItem label="Lần cuối đăng nhập" value={fmt(data.lastLoginAt)} />
                 <InfoItem label="Ping gần nhất" value={fmt(data.lastPingAt)} />
               </div>
