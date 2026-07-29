@@ -210,12 +210,7 @@ export default function DeviceManagerPage() {
       width: 130,
       body: (rowData) => rowData.ipAddress || "-",
     },
-    {
-      field: "macAddress",
-      header: "MAC",
-      width: 150,
-      body: (rowData) => rowData.macAddress || "-",
-    },
+
     {
       field: "isDeleted",
       header: "Hoạt động",

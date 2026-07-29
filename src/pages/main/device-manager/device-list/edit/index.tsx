@@ -40,11 +40,9 @@ export default function EditDevicePage() {
       id: data.id,
       name: data.name,
       description: data.description,
-      screenLabel: data.screenLabel,
       screenType: data.screenType,
       orientation: data.orientation,
       timezone: data.timezone,
-      language: data.language,
       defaultInterleave: data.defaultInterleave,
       emailAlertsEnabled: data.emailAlertsEnabled,
       alertEmails: data.alertEmails,
@@ -103,14 +101,7 @@ export default function EditDevicePage() {
                 onChange={(e) => setField("name", e.target.value)}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="screenLabel">Nhãn màn hình</Label>
-              <Input
-                id="screenLabel"
-                value={form.screenLabel || ""}
-                onChange={(e) => setField("screenLabel", e.target.value)}
-              />
-            </div>
+
             <div className="space-y-2">
               <Label htmlFor="screenType">Loại màn hình</Label>
               <Input
@@ -220,14 +211,6 @@ export default function EditDevicePage() {
                 id="timezone"
                 value={form.timezone || ""}
                 onChange={(e) => setField("timezone", e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="language">Ngôn ngữ</Label>
-              <Input
-                id="language"
-                value={form.language || ""}
-                onChange={(e) => setField("language", e.target.value)}
               />
             </div>
 
