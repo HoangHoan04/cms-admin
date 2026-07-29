@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/common/helpers";
 import BaseView from "@/components/layout/BaseView";
 import type { FilterField } from "@/components/layout/FilterCustom";
 import FilterCustom from "@/components/layout/FilterCustom";
@@ -377,15 +378,6 @@ export default function PlayLogManagerPage() {
                         label: row.status,
                         variant: "outline" as const,
                       };
-                      const dateStr = new Date(row.playedAt).toLocaleString("vi-VN", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit",
-                        hour12: false,
-                      });
 
                       return (
                         <tr key={row.id} className="border-b hover:bg-muted/30 transition-colors">
@@ -425,7 +417,7 @@ export default function PlayLogManagerPage() {
                             )}
                           </td>
                           <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
-                            {dateStr}
+                            {formatDateTime(row.playedAt)}
                           </td>
                           <td className="px-4 py-3 text-xs font-medium text-foreground">
                             {formatDuration(row.durationServed)}
