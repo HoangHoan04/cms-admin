@@ -12,11 +12,35 @@ import { StatusTag } from "@/components/ui/status-tag";
 import type { BranchDto, FilterBranchDto, PaginationDto } from "@/dto";
 import { usePaginationBranch, useToggleBranchStatus } from "@/hooks/branch";
 import { useSelectBoxCompany } from "@/hooks/company";
-import { CheckCircle, Edit, Eye, Trash2 } from "lucide-react";
+import { API_ENDPOINTS, rootApiService } from "@/services";
+import { excelService } from "@/services/excel.service";
+import { useToast } from "@/store/toastStore";
+import { CirclePause, CirclePlay, Edit, Eye } from "lucide-react";
 import { useRef, useState } from "react";
 import AddBranchSheet from "./add";
 import DetailBranchSheet from "./detail";
 import EditBranchSheet from "./edit";
+
+const branchExcelColumns = (companyOptions: any[] | undefined) => [
+  { key: "code", header: "Mã chi nhánh", sampleValue: "CN001" },
+  { key: "name", header: "Tên chi nhánh", sampleValue: "Chi nhánh Hà Nội" },
+  {
+    key: "companyCode",
+    header: "Mã công ty",
+    sampleValue: "CT001",
+    exportFormatter: (_value: any, item: any) => {
+      return (
+        item.company?.code ||
+        companyOptions?.find((c) => c.id === item.companyId)?.code ||
+        item.companyId
+      );
+    },
+  },
+  { key: "address", header: "Địa chỉ", sampleValue: "123 Đường Láng, Hà Nội" },
+  { key: "phone", header: "Số điện thoại", sampleValue: "0987654321" },
+  { key: "email", header: "Email", sampleValue: "hanoi@antigravity.vn" },
+  { key: "timezone", header: "Múi giờ", sampleValue: "Asia/Ho_Chi_Minh" },
+];
 
 const initFilter: FilterBranchDto = {
   code: "",
@@ -51,6 +75,62 @@ export default function BranchManagerPage() {
 
   const { data, isLoading, refetch, total } = usePaginationBranch(pagination);
   const { data: companyOptions } = useSelectBoxCompany();
+  const { showToast } = useToast();
+
+  const handleDownloadTemplate = () => {
+    excelService.downloadTemplate(branchExcelColumns(companyOptions), "Mau_nhap_chi_nhanh");
+  };
+
+  const handleImportExcel = async () => {
+    try {
+      const file = await excelService.triggerImportDialog();
+      if (!file) return;
+
+      showToast({
+        type: "info",
+        message: "Đang tải tệp Excel lên hệ thống...",
+        title: "Thông tin",
+        timeout: 2000,
+      });
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await rootApiService.post<any>(
+        API_ENDPOINTS.BRANCH.IMPORT_EXCEL,
+        formData
+      );
+
+      showToast({
+        type: "success",
+        message: res.message || "Nhập Excel thành công",
+        title: "Thành công",
+        timeout: 5000,
+      });
+
+      refetch();
+    } catch (error: any) {
+      showToast({
+        type: "error",
+        message: error?.message || "Có lỗi xảy ra trong quá trình nhập Excel",
+        title: "Lỗi",
+        timeout: 5000,
+      });
+    }
+  };
+
+  const handleExportExcel = () => {
+    if (!data || data.length === 0) {
+      showToast({
+        type: "error",
+        message: "Không có dữ liệu để xuất.",
+        title: "Lỗi",
+        timeout: 3000,
+      });
+      return;
+    }
+    excelService.exportToExcel(data, branchExcelColumns(companyOptions), "Danh_sach_chi_nhanh");
+  };
 
   const handleSearch = (isReset?: boolean) => {
     setPagination((prev) => ({
@@ -225,7 +305,7 @@ export default function BranchManagerPage() {
     },
     {
       key: "deactivate",
-      icon: <Trash2 className="size-3.5" />,
+      icon: <CirclePause className="size-3.5" />,
       tooltip: "Ngưng hoạt động",
       severity: "danger",
       visible: (record) => !record.isDeleted,
@@ -233,7 +313,7 @@ export default function BranchManagerPage() {
     },
     {
       key: "activate",
-      icon: <CheckCircle className="size-3.5" />,
+      icon: <CirclePlay className="size-3.5" />,
       tooltip: "Kích hoạt",
       severity: "success",
       visible: (record) => !!record.isDeleted,
@@ -291,7 +371,11 @@ export default function BranchManagerPage() {
           align: "between",
           leftContent: (
             <RowActions
-              actions={[CommonActions.create(() => setOpenCreate(true))]}
+              actions={[
+                CommonActions.create(() => setOpenCreate(true)),
+                CommonActions.uploadExcel(handleDownloadTemplate, handleImportExcel),
+                CommonActions.exportExcel(handleExportExcel),
+              ]}
               justify="start"
               gap="medium"
             />

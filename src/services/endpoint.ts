@@ -34,6 +34,7 @@ export const API_ENDPOINTS = {
     FIND_BY_ID: "/api/admin/company/find-by-id",
     TOGGLE_STATUS: "/api/admin/company/toggle-status",
     SELECT_BOX: "/api/admin/company/select-box",
+    IMPORT_EXCEL: "/api/admin/company/import-excel",
   },
 
   BRANCH: {
@@ -43,6 +44,7 @@ export const API_ENDPOINTS = {
     FIND_BY_ID: "/api/admin/branch/find-by-id",
     TOGGLE_STATUS: "/api/admin/branch/toggle-status",
     SELECT_BOX: "/api/admin/branch/select-box",
+    IMPORT_EXCEL: "/api/admin/branch/import-excel",
   },
 
   DEPARTMENT: {
@@ -52,6 +54,7 @@ export const API_ENDPOINTS = {
     FIND_BY_ID: "/api/admin/department/find-by-id",
     TOGGLE_STATUS: "/api/admin/department/toggle-status",
     SELECT_BOX: "/api/admin/department/select-box",
+    IMPORT_EXCEL: "/api/admin/department/import-excel",
   },
 
   DEVICE_GROUP: {
@@ -85,6 +88,7 @@ export const API_ENDPOINTS = {
     FIND_BY_ID: "/api/admin/employee/find-by-id",
     TOGGLE_STATUS: "/api/admin/employee/toggle-status",
     SELECT_BOX: "/api/admin/employee/select-box",
+    IMPORT_EXCEL: "/api/admin/employee/import-excel",
   },
 
   SCREEN_RESOLUTION: {

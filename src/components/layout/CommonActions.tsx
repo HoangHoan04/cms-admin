@@ -1,6 +1,7 @@
 import {
   CheckCircle,
   Copy,
+  Download,
   Eye,
   FileSpreadsheet,
   Filter,
@@ -27,6 +28,12 @@ interface ActionItem {
   variant?: "default" | "outline" | "secondary" | "ghost" | "destructive" | "link";
   size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg";
   className?: string;
+  dropdownItems?: {
+    key: string;
+    label: string;
+    icon?: React.ReactNode;
+    onClick?: () => void;
+  }[];
 }
 
 export const CommonActions = {
@@ -72,15 +79,32 @@ export const CommonActions = {
     className: "border-sky-500 text-sky-600 bg-sky-50 hover:bg-sky-100 hover:text-sky-700",
   }),
 
-  uploadExcel: (onClick?: () => void, label = "Nhập Excel"): ActionItem => ({
+  uploadExcel: (
+    onDownloadTemplate: () => void,
+    onImportExcel: () => void,
+    label = "Nhập Excel"
+  ): ActionItem => ({
     key: "upload-excel",
     label,
-    icon: <FileSpreadsheet className="size-3.5" />,
-    onClick,
+    icon: <Upload className="size-3.5" />,
     variant: "outline",
     size: "sm",
     className:
-      "border-emerald-500 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700",
+      "border-blue-500 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700",
+    dropdownItems: [
+      {
+        key: "download-template",
+        label: "Tải mẫu",
+        icon: <Download className="size-3.5 text-gray-500" />,
+        onClick: onDownloadTemplate,
+      },
+      {
+        key: "import-file",
+        label: "Nhập Excel",
+        icon: <Upload className="size-3.5 text-gray-500" />,
+        onClick: onImportExcel,
+      },
+    ],
   }),
 
   exportExcel: (onClick?: () => void, label = "Xuất Excel"): ActionItem => ({
@@ -91,7 +115,7 @@ export const CommonActions = {
     variant: "outline",
     size: "sm",
     className:
-      "border-emerald-500 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700",
+      "border-amber-500 text-amber-600 bg-amber-50 hover:bg-amber-100 hover:text-amber-700",
   }),
 
   exportPdf: (onClick?: () => void, label = "Xuất PDF"): ActionItem => ({

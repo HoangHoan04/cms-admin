@@ -30,17 +30,20 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { useSelectBoxBranch } from "@/hooks/branch";
-import { usePaginationDevice, useSendDeviceCommand, useToggleDeviceStatus } from "@/hooks/device";
+import { usePaginationDevice, useSendDeviceCommand } from "@/hooks/device";
+import { useDeviceSocket } from "@/hooks/useDeviceSocket";
 import { cn } from "@/lib/utils";
 import {
   Activity,
   ActivityIcon,
+  AlertTriangle,
   Camera,
+  ChevronDown,
+  ChevronUp,
   Cpu,
   Eye,
   EyeOff,
   HardDrive,
-  Laptop,
   MoreVertical,
   Network,
   Power,
@@ -48,19 +51,26 @@ import {
   Search,
   Server,
   Tv,
+  Wrench,
   Zap,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Pie, PieChart, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
 
 export default function DeviceMonitorPage() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<string>(enumData.DEVICE_STATUS.ALL.code);
   const [branchFilter, setBranchFilter] = useState<string>("ALL");
 
   const statusAnchorRef = useComboboxAnchor();
   const branchAnchorRef = useComboboxAnchor();
 
   const [previewScreenshotUrl, setPreviewScreenshotUrl] = useState<string | null>(null);
+  const [expandedScreenshots, setExpandedScreenshots] = useState<Record<string, boolean>>({});
+
+  const toggleScreenshot = (deviceId: string) => {
+    setExpandedScreenshots((prev) => ({ ...prev, [deviceId]: !prev[deviceId] }));
+  };
 
   const {
     data: devices,
@@ -77,7 +87,7 @@ export default function DeviceMonitorPage() {
 
   const { data: branches } = useSelectBoxBranch();
   const { onSendCommand } = useSendDeviceCommand();
-  const { onToggleStatus } = useToggleDeviceStatus();
+  useDeviceSocket();
 
   const stats = useMemo(() => {
     if (!devices || devices.length === 0) {
@@ -86,22 +96,60 @@ export default function DeviceMonitorPage() {
         online: 0,
         offline: 0,
         pending: 0,
+        error: 0,
+        maintenance: 0,
         uptimeRate: 100,
         windows: 0,
         android: 0,
       };
     }
     const total = devices.length;
-    const online = devices.filter((d) => d.status === "ONLINE").length;
-    const offline = devices.filter((d) => d.status === "OFFLINE").length;
-    const pending = devices.filter((d) => d.status === "PENDING_ACTIVATION").length;
+    const online = devices.filter((d) => d.status === enumData.DEVICE_STATUS.ONLINE.code).length;
+    const offline = devices.filter((d) => d.status === enumData.DEVICE_STATUS.OFFLINE.code).length;
+    const pending = devices.filter(
+      (d) => d.status === enumData.DEVICE_STATUS.PENDING_ACTIVATION.code,
+    ).length;
+    const error = devices.filter((d) => d.status === enumData.DEVICE_STATUS.ERROR.code).length;
+    const maintenance = devices.filter(
+      (d) => d.status === enumData.DEVICE_STATUS.MAINTENANCE.code,
+    ).length;
 
     const uptimeRate = Math.round((online / (total || 1)) * 100);
-    const windows = devices.filter((d) => d.osType === "WINDOWS").length;
-    const android = devices.filter((d) => d.osType === "ANDROID").length;
+    const windows = devices.filter((d) => d.osType === enumData.OS_TYPE.WINDOWS.code).length;
+    const android = devices.filter((d) => d.osType === enumData.OS_TYPE.ANDROID.code).length;
 
-    return { total, online, offline, pending, uptimeRate, windows, android };
+    return { total, online, offline, pending, error, maintenance, uptimeRate, windows, android };
   }, [devices]);
+
+  const chartData = useMemo(() => {
+    return [
+      {
+        name: enumData.DEVICE_STATUS.ONLINE.name,
+        value: stats.online,
+        fill: enumData.DEVICE_STATUS.ONLINE.color,
+      },
+      {
+        name: enumData.DEVICE_STATUS.OFFLINE.name,
+        value: stats.offline,
+        fill: enumData.DEVICE_STATUS.OFFLINE.color,
+      },
+      {
+        name: enumData.DEVICE_STATUS.PENDING_ACTIVATION.name,
+        value: stats.pending,
+        fill: enumData.DEVICE_STATUS.PENDING_ACTIVATION.color,
+      },
+      {
+        name: enumData.DEVICE_STATUS.ERROR.name,
+        value: stats.error,
+        fill: enumData.DEVICE_STATUS.ERROR.color,
+      },
+      {
+        name: enumData.DEVICE_STATUS.MAINTENANCE.name,
+        value: stats.maintenance,
+        fill: enumData.DEVICE_STATUS.MAINTENANCE.color,
+      },
+    ].filter((item) => item.value > 0);
+  }, [stats]);
 
   const filteredDevices = useMemo(() => {
     if (!devices) return [];
@@ -112,12 +160,10 @@ export default function DeviceMonitorPage() {
         (device.ipAddress && device.ipAddress.includes(searchTerm));
 
       const matchesStatus =
-        statusFilter === "ALL" ||
-        (statusFilter === "ONLINE" && device.status === "ONLINE") ||
-        (statusFilter === "OFFLINE" && device.status === "OFFLINE") ||
-        (statusFilter === "PENDING" && device.status === "PENDING_ACTIVATION");
+        statusFilter === enumData.DEVICE_STATUS.ALL.code || device.status === statusFilter;
 
-      const matchesBranch = branchFilter === "ALL" || device.branchId === branchFilter;
+      const matchesBranch =
+        branchFilter === enumData.DEVICE_STATUS.ALL.code || device.branchId === branchFilter;
 
       return matchesSearch && matchesStatus && matchesBranch;
     });
@@ -125,65 +171,51 @@ export default function DeviceMonitorPage() {
 
   const handleRemoteAction = async (deviceId: string, action: string, payload?: any) => {
     switch (action) {
-      case "REBOOT":
-        await onSendCommand({ deviceId, commandType: "REBOOT" });
+      case enumData.REMOTE_ACTION_CONFIG.REBOOT.code:
+        await onSendCommand({ deviceId, commandType: enumData.REMOTE_ACTION_CONFIG.REBOOT.code });
         break;
-      case "SYNC":
-        await onSendCommand({ deviceId, commandType: "SYNC" });
+      case enumData.REMOTE_ACTION_CONFIG.SYNC_NOW.code:
+        await onSendCommand({ deviceId, commandType: enumData.REMOTE_ACTION_CONFIG.SYNC_NOW.code });
         break;
-      case "SCREENSHOT":
-        await onSendCommand({ deviceId, commandType: "SCREENSHOT" });
-        setTimeout(() => refetch(), 5000);
-        break;
-      case "VOLUME":
+      case enumData.REMOTE_ACTION_CONFIG.SCREENSHOT.code:
         await onSendCommand({
           deviceId,
-          commandType: "VOLUME",
+          commandType: enumData.REMOTE_ACTION_CONFIG.SCREENSHOT.code,
+        });
+        setTimeout(() => refetch(), 5000);
+        break;
+      case enumData.REMOTE_ACTION_CONFIG.VOLUME_SET.code:
+        await onSendCommand({
+          deviceId,
+          commandType: enumData.REMOTE_ACTION_CONFIG.VOLUME_SET.code,
           payloadJson: JSON.stringify({ level: payload }),
         });
         break;
-      case "TOGGLE_POWER":
-        await onToggleStatus({ id: deviceId });
+      case enumData.REMOTE_ACTION_CONFIG.POWER_OFF.code:
+        await onSendCommand({
+          deviceId,
+          commandType: enumData.REMOTE_ACTION_CONFIG.POWER_OFF.code,
+        });
+        break;
+      case enumData.REMOTE_ACTION_CONFIG.POWER_ON.code:
+        await onSendCommand({
+          deviceId,
+          commandType: enumData.REMOTE_ACTION_CONFIG.POWER_ON.code,
+        });
         break;
     }
   };
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case "ONLINE":
-        return "emerald";
-      case "OFFLINE":
-        return "rose";
-      case "PENDING_ACTIVATION":
-        return "amber";
-      default:
-        return "slate";
-    }
+    return (enumData.DEVICE_STATUS as any)[status]?.colorName || "slate";
   };
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "ONLINE":
-        return (
-          <Badge className="bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 border-emerald-500/20">
-            Online
-          </Badge>
-        );
-      case "OFFLINE":
-        return (
-          <Badge className="bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 border-rose-500/20">
-            Offline
-          </Badge>
-        );
-      case "PENDING_ACTIVATION":
-        return (
-          <Badge className="bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 border-amber-500/20">
-            Chờ duyệt
-          </Badge>
-        );
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
+    const matched = (enumData.DEVICE_STATUS as any)[status];
+    if (matched) {
+      return <Badge className={matched.colorClass}>{matched.name}</Badge>;
     }
+    return <Badge variant="secondary">{status}</Badge>;
   };
 
   const [visibleCodes, setVisibleCodes] = useState<Record<string, boolean>>({});
@@ -191,6 +223,37 @@ export default function DeviceMonitorPage() {
   const toggleCodeVisibility = (deviceId: string) => {
     setVisibleCodes((prev) => ({ ...prev, [deviceId]: !prev[deviceId] }));
   };
+
+  const statusItems = useMemo(
+    () => [
+      {
+        status: enumData.DEVICE_STATUS.ONLINE,
+        count: stats.online,
+        icon: <ActivityIcon className="size-4" />,
+      },
+      {
+        status: enumData.DEVICE_STATUS.OFFLINE,
+        count: stats.offline,
+        icon: <Server className="size-4" />,
+      },
+      {
+        status: enumData.DEVICE_STATUS.PENDING_ACTIVATION,
+        count: stats.pending,
+        icon: <Zap className="size-4" />,
+      },
+      {
+        status: enumData.DEVICE_STATUS.ERROR,
+        count: stats.error,
+        icon: <AlertTriangle className="size-4" />,
+      },
+      {
+        status: enumData.DEVICE_STATUS.MAINTENANCE,
+        count: stats.maintenance,
+        icon: <Wrench className="size-4" />,
+      },
+    ],
+    [stats],
+  );
 
   return (
     <BaseView>
@@ -229,124 +292,122 @@ export default function DeviceMonitorPage() {
             <RefreshCw className="size-4" /> Làm mới
           </Button>
         </div>
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+          <div className="xl:col-span-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {statusItems.map(({ status, count, icon }) => {
+              const { colorClass, colorName } = status;
+              return (
+                <Card
+                  key={status.code}
+                  className={cn(
+                    "relative overflow-hidden shadow-sm hover:shadow-md transition-all border",
+                    colorClass,
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "absolute top-0 right-0 w-20 h-fit rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl",
+                      `bg-${colorName}-500/20`,
+                    )}
+                  />
+                  <CardHeader className="pb-1 flex flex-row items-center justify-between">
+                    <CardDescription
+                      className={cn(
+                        "text-xs font-semibold uppercase tracking-wider",
+                        `text-${colorName}-500`,
+                      )}
+                    >
+                      {status.name}
+                    </CardDescription>
+                    <div className={cn("p-2 rounded-lg", colorClass)}>{icon}</div>
+                  </CardHeader>
+                  <CardContent>
+                    <CardTitle className={cn("text-3xl font-extrabold", `text-${colorName}-500`)}>
+                      {count}
+                    </CardTitle>
+                    <Progress
+                      value={stats.total ? (count / stats.total) * 100 : 0}
+                      className={cn("h-1.5 mt-2", colorClass)}
+                      indicatorClassName={`bg-${colorName}-500`}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">/ {stats.total} thiết bị</p>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <Card className="relative overflow-hidden border-emerald-500/20 bg-linear-to-br from-emerald-50/50 to-emerald-100/20 dark:from-emerald-950/30 dark:to-emerald-900/10 shadow-sm hover:shadow-md transition-all">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-500/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-            <CardHeader className="pb-1 flex flex-row items-center justify-between">
-              <CardDescription className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                Online
-              </CardDescription>
-              <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-500">
-                <ActivityIcon className="size-4" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <CardTitle className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                {stats.online}
-              </CardTitle>
-              <Progress
-                value={stats.total ? (stats.online / stats.total) * 100 : 0}
-                className="h-1.5 mt-2 bg-emerald-100 dark:bg-emerald-950/30"
-                indicatorClassName="bg-emerald-500"
-              />
-              <p className="text-xs text-muted-foreground mt-1">/ {stats.total} thiết bị</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-rose-500/20 bg-linear-to-br from-rose-50/50 to-rose-100/20 dark:from-rose-950/30 dark:to-rose-900/10 shadow-sm hover:shadow-md transition-all">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-rose-500/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-            <CardHeader className="pb-1 flex flex-row items-center justify-between">
-              <CardDescription className="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                Offline
-              </CardDescription>
-              <div className="p-2 rounded-lg bg-rose-500/10 text-rose-500">
-                <Server className="size-4" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <CardTitle className="text-3xl font-extrabold text-rose-600 dark:text-rose-400">
-                {stats.offline}
-              </CardTitle>
-              <Progress
-                value={stats.total ? (stats.offline / stats.total) * 100 : 0}
-                className="h-1.5 mt-2 bg-rose-100 dark:bg-rose-950/30"
-                indicatorClassName="bg-rose-500"
-              />
-              <p className="text-xs text-muted-foreground mt-1">/ {stats.total} thiết bị</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-amber-500/20 bg-linear-to-br from-amber-50/50 to-amber-100/20 dark:from-amber-950/30 dark:to-amber-900/10 shadow-sm hover:shadow-md transition-all">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-amber-500/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-            <CardHeader className="pb-1 flex flex-row items-center justify-between">
-              <CardDescription className="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                Chờ duyệt
-              </CardDescription>
-              <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500">
-                <Zap className="size-4" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <CardTitle className="text-3xl font-extrabold text-amber-600 dark:text-amber-400">
-                {stats.pending}
-              </CardTitle>
-              <Progress
-                value={stats.total ? (stats.pending / stats.total) * 100 : 0}
-                className="h-1.5 mt-2 bg-amber-100 dark:bg-amber-950/30"
-                indicatorClassName="bg-amber-500"
-              />
-              <p className="text-xs text-muted-foreground mt-1">/ {stats.total} thiết bị</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-blue-500/20 bg-linear-to-br from-blue-50/50 to-blue-100/20 dark:from-blue-950/30 dark:to-blue-900/10 shadow-sm hover:shadow-md transition-all">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-            <CardHeader className="pb-1 flex flex-row items-center justify-between">
-              <CardDescription className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                Uptime
-              </CardDescription>
-              <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500">
-                <Cpu className="size-4" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <CardTitle className="text-3xl font-extrabold text-blue-600 dark:text-blue-400">
-                {stats.uptimeRate}%
-              </CardTitle>
-              <Progress
-                value={stats.uptimeRate}
-                className="h-1.5 mt-2 bg-blue-100 dark:bg-blue-950/30"
-                indicatorClassName="bg-blue-500"
-              />
-              <p className="text-xs text-muted-foreground mt-1">Tỷ lệ hoạt động</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-purple-500/20 bg-linear-to-br from-purple-50/50 to-purple-100/20 dark:from-purple-950/30 dark:to-purple-900/10 shadow-sm hover:shadow-md transition-all">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-purple-500/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-            <CardHeader className="pb-1 flex flex-row items-center justify-between">
-              <CardDescription className="text-xs font-semibold uppercase tracking-wider text-purple-600 dark:text-purple-400">
-                Windows
-              </CardDescription>
-              <div className="p-2 rounded-lg bg-purple-500/10 text-purple-500">
-                <Laptop className="size-4" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <CardTitle className="text-3xl font-extrabold text-purple-600 dark:text-purple-400">
-                {stats.windows}
-              </CardTitle>
-              <Progress
-                value={stats.total ? (stats.windows / stats.total) * 100 : 0}
-                className="h-1.5 mt-2 bg-purple-100 dark:bg-purple-950/30"
-                indicatorClassName="bg-purple-500"
-              />
-              <p className="text-xs text-muted-foreground mt-1">/ {stats.total} thiết bị</p>
-            </CardContent>
-          </Card>
+          <div className="xl:col-span-1">
+            <Card className="relative overflow-hidden border-border/40 bg-card/50 backdrop-blur-sm shadow-sm flex flex-col justify-between h-full hover:shadow-md transition-all">
+              <CardHeader className="p-4 pb-1">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Phân bố trạng thái
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-0 pb-2 flex-1 flex flex-col justify-center min-h-30 relative">
+                {chartData.length === 0 ? (
+                  <div className="text-center py-6 text-muted-foreground text-xs">
+                    Không có thiết bị
+                  </div>
+                ) : (
+                  <div className="relative w-full h-30">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={chartData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={36}
+                          outerRadius={50}
+                          paddingAngle={3}
+                          dataKey="value"
+                        />
+                        <RechartsTooltip
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0].payload;
+                              return (
+                                <div className="bg-background/95 border border-border/80 p-2 rounded-lg shadow-md text-xs font-sans">
+                                  <span className="font-semibold" style={{ color: data.fill }}>
+                                    {data.name}
+                                  </span>
+                                  <span className="ml-2 font-mono font-bold text-foreground">
+                                    {data.value}
+                                  </span>
+                                </div>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span className="text-xl font-extrabold tracking-tight">{stats.total}</span>
+                      <span className="text-[9px] uppercase text-muted-foreground font-semibold">
+                        Thiết bị
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+              {chartData.length > 0 && (
+                <div className="px-4 py-2 border-t border-border/10 grid grid-cols-2 gap-x-2 gap-y-1 text-[10px]">
+                  {chartData.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-1.5">
+                      <span
+                        className="size-2 rounded-full shrink-0"
+                        style={{ backgroundColor: item.fill }}
+                      />
+                      <span className="truncate text-muted-foreground">{item.name}</span>
+                      <span className="font-mono font-bold ml-auto">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
         </div>
-
         <div className="bg-card/50 backdrop-blur-sm p-4 rounded-2xl border border-border/40 shadow-sm">
           <div className="flex flex-col md:flex-row gap-4 items-center">
             <div className="relative w-full md:flex-1">
@@ -363,7 +424,7 @@ export default function DeviceMonitorPage() {
               <div className="w-44">
                 <Combobox
                   value={statusFilter}
-                  onValueChange={(val) => setStatusFilter(val ?? "ALL")}
+                  onValueChange={(val) => setStatusFilter(val ?? enumData.DEVICE_STATUS.ALL.code)}
                 >
                   <div ref={statusAnchorRef}>
                     <ComboboxTrigger className="flex h-9 w-full items-center justify-between rounded-xl border border-input bg-background/50 px-3 py-1 text-sm shadow-sm transition-[color,box-shadow] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
@@ -382,12 +443,8 @@ export default function DeviceMonitorPage() {
                         <ComboboxItem key={status.code} value={status.code}>
                           <div className="flex items-center gap-2">
                             <span
-                              className={cn(
-                                "size-2 rounded-full",
-                                status.code === "ONLINE" && "bg-emerald-500",
-                                status.code === "OFFLINE" && "bg-rose-500",
-                                status.code === "PENDING_ACTIVATION" && "bg-amber-500",
-                              )}
+                              className="size-2 rounded-full shrink-0"
+                              style={{ backgroundColor: status.color }}
                             />
                             {status.name}
                           </div>
@@ -435,7 +492,7 @@ export default function DeviceMonitorPage() {
                 className="rounded-xl hover:bg-indigo-500/10 hover:text-indigo-500 transition-colors"
                 onClick={() => {
                   setSearchTerm("");
-                  setStatusFilter("ALL");
+                  setStatusFilter(enumData.DEVICE_STATUS.ALL.code);
                   setBranchFilter("ALL");
                 }}
               >
@@ -444,7 +501,6 @@ export default function DeviceMonitorPage() {
             </div>
           </div>
         </div>
-
         {isDevicesLoading ? (
           <div className="flex flex-col items-center justify-center p-16 bg-card/50 backdrop-blur-sm rounded-2xl border border-border/40 min-h-[40vh]">
             <Spinner className="size-10 text-indigo-500" />
@@ -466,19 +522,14 @@ export default function DeviceMonitorPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {filteredDevices.map((device) => {
               const statusColor = getStatusColor(device.status);
-              const isOnline = device.status === "ONLINE";
-              const isPending = device.status === "PENDING_ACTIVATION";
               const isCodeVisible = visibleCodes[device.id] || false;
 
               return (
                 <div
                   key={device.id}
                   className={cn(
-                    "group relative overflow-hidden rounded-2xl border bg-card/50 backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-xl hover:scale-[1.02] hover:border-indigo-500/30",
-                    `border-${statusColor}-500/20`,
-                    isOnline && "hover:border-emerald-500/40",
-                    device.status === "OFFLINE" && "hover:border-rose-500/40",
-                    isPending && "hover:border-amber-500/40",
+                    "group relative overflow-hidden rounded-2xl border bg-card/50 backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-xl hover:scale-[1.02]",
+                    `border-${statusColor}-500/20 hover:border-${statusColor}-500/40`,
                   )}
                 >
                   <div
@@ -630,32 +681,51 @@ export default function DeviceMonitorPage() {
                         </div>
                       </div>
 
-                      <div className="relative aspect-video rounded-xl overflow-hidden border border-border/40 bg-muted/20 group/screenshot">
-                        {device.latestScreenshot?.imageUrl ? (
-                          <div
-                            className="w-full h-full cursor-zoom-in"
-                            onClick={() =>
-                              setPreviewScreenshotUrl(device.latestScreenshot?.imageUrl || null)
-                            }
-                          >
-                            <img
-                              src={device.latestScreenshot.imageUrl}
-                              alt="Screenshot"
-                              className="object-cover w-full h-full transition-transform duration-300 group-hover/screenshot:scale-105"
-                            />
-                            <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover/screenshot:opacity-100 transition-opacity duration-200 flex items-end justify-start p-3">
-                              <span className="text-white text-xs font-medium backdrop-blur-sm bg-black/30 px-2 py-1 rounded-lg flex items-center gap-1">
-                                <Camera className="size-3" /> Xem ảnh lớn
-                              </span>
-                            </div>
-                          </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleScreenshot(device.id)}
+                        className="w-full justify-between text-xs hover:bg-indigo-500/5 hover:text-indigo-600 dark:hover:text-indigo-400 py-1.5 h-8 rounded-xl border border-border/45"
+                      >
+                        <span className="flex items-center gap-1.5 font-medium">
+                          <Camera className="size-3.5" />
+                          Ảnh chụp màn hình
+                        </span>
+                        {expandedScreenshots[device.id] ? (
+                          <ChevronUp className="size-4 opacity-60" />
                         ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground">
-                            <Camera className="size-8 mb-2 opacity-30" />
-                            <span className="text-xs">Chưa có ảnh chụp</span>
-                          </div>
+                          <ChevronDown className="size-4 opacity-60" />
                         )}
-                      </div>
+                      </Button>
+
+                      {expandedScreenshots[device.id] && (
+                        <div className="relative aspect-video rounded-xl overflow-hidden border border-border/40 bg-muted/20 group/screenshot animate-in fade-in slide-in-from-top-1 duration-200">
+                          {device.latestScreenshot?.imageUrl ? (
+                            <div
+                              className="w-full h-full cursor-zoom-in"
+                              onClick={() =>
+                                setPreviewScreenshotUrl(device.latestScreenshot?.imageUrl || null)
+                              }
+                            >
+                              <img
+                                src={device.latestScreenshot.imageUrl}
+                                alt="Screenshot"
+                                className="object-cover w-full h-full transition-transform duration-300 group-hover/screenshot:scale-105"
+                              />
+                              <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover/screenshot:opacity-100 transition-opacity duration-200 flex items-end justify-start p-3">
+                                <span className="text-white text-xs font-medium backdrop-blur-sm bg-black/30 px-2 py-1 rounded-lg flex items-center gap-1">
+                                  <Camera className="size-3" /> Xem ảnh lớn
+                                </span>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground">
+                              <Camera className="size-8 mb-2 opacity-30" />
+                              <span className="text-xs">Chưa có ảnh chụp</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="mt-4 pt-3 border-t border-border/30 flex items-center justify-between text-[10px] text-muted-foreground">
