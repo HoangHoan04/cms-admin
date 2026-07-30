@@ -53,9 +53,9 @@ export default function DeviceDetailPage() {
     data?.status && data.status in enumData.DEVICE_STATUS
       ? enumData.DEVICE_STATUS[data.status as keyof typeof enumData.DEVICE_STATUS]
       : {
-          name: data?.status || "-",
-          color: "#808080",
-        };
+        name: data?.status || "-",
+        color: "#808080",
+      };
 
   const handleScreenshot = async () => {
     if (!data) return;
@@ -145,7 +145,7 @@ export default function DeviceDetailPage() {
                 <InfoItem label="Bố cục hiện tại" value={data.currentLayoutName} />
                 <InfoItem label="Mô tả" value={data.description} />
                 <InfoItem label="Hướng hiển thị" value={data.orientation} />
-                <InfoItem label="Độ phân giải" value={data.screenResolutions.name} />
+                <InfoItem label="Độ phân giải" value={data.screenResolutions?.name} />
                 <InfoItem
                   label="Ảnh chụp màn hình mới nhất"
                   value={

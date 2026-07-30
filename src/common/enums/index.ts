@@ -27,107 +27,116 @@ export const enumData = {
       code: "CREATE",
       name: "Thêm mới",
       type: "ThemMoi",
-      color: "green",
+      color: "#00FF00",
     },
     APPROVE: {
       code: "APPROVE",
       name: "Duyệt",
       type: "Duyet",
-      color: "emerald",
+      color: "#00FF00",
     },
     ACTIVATE: {
       code: "ACTIVATE",
       name: "Kích hoạt",
       type: "KichHoat",
-      color: "teal",
+      color: "#00FF00",
     },
     LOGIN: {
       code: "LOGIN",
       name: "Đăng nhập",
       type: "DangNhap",
-      color: "lime",
+      color: "#00FF00",
     },
 
     UPDATE: {
       code: "UPDATE",
       name: "Cập nhật",
       type: "CapNhat",
-      color: "amber",
+      color: "#FFFF00",
     },
     EDIT: {
       code: "EDIT",
       name: "Chỉnh sửa",
       type: "ChinhSua",
-      color: "orange",
+      color: "#FFA500",
     },
 
     DELETE: {
       code: "DELETE",
       name: "Xoá bỏ",
       type: "XoaBo",
-      color: "red",
+      color: "#FF0000",
     },
     REJECT: {
       code: "REJECT",
       name: "Từ chối",
       type: "TuChoi",
-      color: "rose",
+      color: "#FF0000",
     },
     CANCEL: {
       code: "CANCEL",
       name: "Huỷ",
       type: "Huy",
-      color: "slate",
+      color: "#78716C",
     },
     DEACTIVATE: {
       code: "DEACTIVATE",
       name: "Ngưng hoạt động",
       type: "NgungHoatDong",
-      color: "gray",
+      color: "#808080",
     },
     LOGOUT: {
       code: "LOGOUT",
       name: "Đăng xuất",
       type: "DangXuat",
-      color: "zinc",
+      color: "#78716C",
     },
 
     SYNC: {
       code: "SYNC",
       name: "Đồng bộ",
       type: "DongBo",
-      color: "blue",
+      color: "#0000FF",
     },
     SEND_APPROVE: {
       code: "SEND_APPROVE",
       name: "Gửi duyệt",
       type: "GuiDuyet",
-      color: "cyan",
+      color: "#00FFFF",
     },
     RESTORE: {
       code: "RESTORE",
       name: "Khôi phục",
       type: "KhoiPhuc",
-      color: "sky",
+      color: "#00FFFF",
     },
     REGISTER: {
       code: "REGISTER",
       name: "Đăng ký",
       type: "DangKy",
-      color: "indigo",
+      color: "#4B0082",
     },
-
     IMPORT_EXCEL: {
       code: "IMPORT_EXCEL",
       name: "Nhập excel",
       type: "NhapExcel",
-      color: "purple",
+      color: "#800080",
     },
     UPLOAD_FILE: {
       code: "UPLOAD_FILE",
       name: "Tải file lên",
       type: "TaiFileLen",
-      color: "violet",
+      color: "#800080",
+    },
+    LOCK: {
+      code: "LOCK",
+      name: "Khóa",
+      color: "#FF0000",
+    },
+    UNLOCK: {
+      code: "UNLOCK",
+      name: "Mở khóa",
+      color: "#00FF00",
     },
   },
 
@@ -255,16 +264,136 @@ export const enumData = {
   },
 
   DEVICE_STATUS: {
-    ONLINE: { code: "ONLINE", name: "Đang hoạt động", color: "#00FF00" },
-    OFFLINE: { code: "OFFLINE", name: "Ngắt kết nối", color: "#FF0000" },
+    ONLINE: {
+      code: "ONLINE",
+      name: "Đang hoạt động",
+      color: "#10b981",
+      colorName: "emerald",
+      colorClass:
+        "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 border-emerald-500/20",
+    },
+    OFFLINE: {
+      code: "OFFLINE",
+      name: "Ngắt kết nối",
+      color: "#6b7280",
+      colorName: "gray",
+      colorClass:
+        "bg-gray-500/10 text-gray-600 dark:bg-gray-500/20 dark:text-gray-400 border-gray-500/20",
+    },
     PENDING_ACTIVATION: {
       code: "PENDING_ACTIVATION",
       name: "Chờ kích hoạt",
+      color: "#f59e0b",
+      colorName: "amber",
+      colorClass:
+        "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 border-amber-500/20",
+    },
+    ERROR: {
+      code: "ERROR",
+      name: "Lỗi",
+      color: "#ef4444",
+      colorName: "red",
+      colorClass:
+        "bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400 border-red-500/20",
+    },
+    MAINTENANCE: {
+      code: "MAINTENANCE",
+      name: "Bảo trì",
+      color: "#3b82f6",
+      colorName: "blue",
+      colorClass:
+        "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 border-blue-500/20",
+    },
+    ALL: {
+      code: "ALL",
+      name: "Tất cả",
+      color: "#71717a",
+      colorName: "zinc",
+      colorClass:
+        "bg-zinc-500/10 text-zinc-500 dark:bg-zinc-500/20 dark:text-zinc-400 border-zinc-500/20",
+    },
+  },
+
+  REMOTE_ACTION_CONFIG: {
+    REBOOT: {
+      code: "REBOOT",
+      name: "Khởi động lại",
+      color: "#00FF00",
+    },
+    SCREENSHOT: {
+      code: "SCREENSHOT",
+      name: "Chụp màn hình",
+      color: "#0000FF",
+    },
+    CLEAR_CACHE: {
+      code: "CLEAR_CACHE",
+      name: "Xóa bộ nhớ đệm",
+      color: "#FFFF00",
+    },
+    UPDATE_APP: {
+      code: "UPDATE_APP",
+      name: "Cập nhật ứng dụng",
       color: "#00FFFF",
     },
-    ERROR: { code: "ERROR", name: "Lỗi", color: "#FF00FF" },
-    MAINTENANCE: { code: "MAINTENANCE", name: "Bảo trì", color: "#FFFF00" },
-    ALL: { code: "ALL", name: "Tất cả", color: "#9E9E9E" },
+    VOLUME_SET: {
+      code: "VOLUME_SET",
+      name: "Đặt âm lượng",
+      color: "#FF00FF",
+    },
+    POWER_ON: {
+      code: "POWER_ON",
+      name: "Bật nguồn",
+      color: "#008000",
+    },
+    POWER_OFF: {
+      code: "POWER_OFF",
+      name: "Tắt nguồn",
+      color: "#808080",
+    },
+    SYNC_NOW: {
+      code: "SYNC_NOW",
+      name: "Đồng bộ ngay",
+      color: "#FFA500",
+    },
+  },
+
+  OS_TYPE: {
+    ANDROID: {
+      code: "ANDROID",
+      name: "Android",
+      category: "android",
+      color: "#A4C639",
+    },
+    CHROME_OS: {
+      code: "CHROME_OS",
+      name: "ChromeOS",
+      category: "chromeOS",
+      color: "#4285F4",
+    },
+    WEB_OS: {
+      code: "WEB_OS",
+      name: "webOS",
+      category: "lg",
+      color: "#C62828",
+    },
+    LINUX: {
+      code: "LINUX",
+      name: "Linux",
+      category: "linux",
+      color: "#2E8B57",
+    },
+    TIZEN: {
+      code: "TIZEN",
+      name: "Tizen",
+      category: "sssp",
+      color: "#6A1B9A",
+    },
+    WINDOWS: {
+      code: "WINDOWS",
+      name: "Windows",
+      category: "windows",
+      color: "#00A4EF",
+    },
   },
 };
 

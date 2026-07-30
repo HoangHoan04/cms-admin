@@ -10,13 +10,72 @@ import type { RowAction, TableColumn } from "@/components/layout/TableCustom";
 import TableCustom from "@/components/layout/TableCustom";
 import { StatusTag } from "@/components/ui/status-tag";
 import type { DepartmentDto, FilterDepartmentDto, PaginationDto } from "@/dto";
-import { usePaginationDepartment, useToggleDepartmentStatus } from "@/hooks/department";
+import { useSelectBoxBranch } from "@/hooks/branch";
+import { useSelectBoxCompany } from "@/hooks/company";
+import {
+  usePaginationDepartment,
+  useSelectBoxDepartment,
+  useToggleDepartmentStatus,
+} from "@/hooks/department";
+import { API_ENDPOINTS, rootApiService } from "@/services";
+import { excelService } from "@/services/excel.service";
+import { useToast } from "@/store/toastStore";
 
-import { CheckCircle, Edit, Eye, Trash2 } from "lucide-react";
+import { CirclePause, CirclePlay, Edit, Eye } from "lucide-react";
 import { useRef, useState } from "react";
 import AddDepartmentSheet from "./add";
 import DetailDepartmentSheet from "./detail";
 import EditDepartmentSheet from "./edit";
+
+const departmentExcelColumns = (
+  companyOptions: any[] | undefined,
+  branchOptions: any[] | undefined,
+  departmentOptions: any[] | undefined,
+) => [
+  { key: "code", header: "Mã phòng ban", sampleValue: "PB001" },
+  { key: "name", header: "Tên phòng ban", sampleValue: "Phòng Công nghệ thông tin" },
+  {
+    key: "companyCode",
+    header: "Mã công ty",
+    sampleValue: "CT001",
+    exportFormatter: (_value: any, item: any) => {
+      return (
+        item.company?.code ||
+        companyOptions?.find((c) => c.id === item.companyId)?.code ||
+        item.companyId
+      );
+    },
+  },
+  {
+    key: "branchCode",
+    header: "Mã chi nhánh",
+    sampleValue: "CN001",
+    exportFormatter: (_value: any, item: any) => {
+      return (
+        item.branch?.code ||
+        branchOptions?.find((b) => b.id === item.branchId)?.code ||
+        item.branchId
+      );
+    },
+  },
+  {
+    key: "parentDepartmentCode",
+    header: "Mã phòng ban cha",
+    sampleValue: "",
+    exportFormatter: (_value: any, item: any) => {
+      return (
+        departmentOptions?.find((d) => d.id === item.parentDepartmentId)?.code ||
+        item.parentDepartmentId ||
+        ""
+      );
+    },
+  },
+  {
+    key: "description",
+    header: "Mô tả",
+    sampleValue: "Phát triển phần mềm và vận hành hệ thống CNTT",
+  },
+];
 
 const initFilter: FilterDepartmentDto = {
   code: "",
@@ -46,6 +105,73 @@ export default function DepartmentManagerPage() {
   const { onToggleStatus, isLoading: isLoadingIsDeleted } = useToggleDepartmentStatus();
 
   const { data, isLoading, refetch, total } = usePaginationDepartment(pagination);
+
+  const { data: companyOptions } = useSelectBoxCompany();
+  const { data: branchOptions } = useSelectBoxBranch();
+  const { data: departmentOptions } = useSelectBoxDepartment();
+  const { showToast } = useToast();
+
+  const handleDownloadTemplate = () => {
+    excelService.downloadTemplate(
+      departmentExcelColumns(companyOptions, branchOptions, departmentOptions),
+      "Mau_nhap_phong_ban",
+    );
+  };
+
+  const handleImportExcel = async () => {
+    try {
+      const file = await excelService.triggerImportDialog();
+      if (!file) return;
+
+      showToast({
+        type: "info",
+        message: "Đang tải tệp Excel lên hệ thống...",
+        title: "Thông tin",
+        timeout: 2000,
+      });
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await rootApiService.post<any>(
+        API_ENDPOINTS.DEPARTMENT.IMPORT_EXCEL,
+        formData
+      );
+
+      showToast({
+        type: "success",
+        message: res.message || "Nhập Excel thành công",
+        title: "Thành công",
+        timeout: 5000,
+      });
+
+      refetch();
+    } catch (error: any) {
+      showToast({
+        type: "error",
+        message: error?.message || "Có lỗi xảy ra trong quá trình nhập Excel",
+        title: "Lỗi",
+        timeout: 5000,
+      });
+    }
+  };
+
+  const handleExportExcel = () => {
+    if (!data || data.length === 0) {
+      showToast({
+        type: "error",
+        message: "Không có dữ liệu để xuất.",
+        title: "Lỗi",
+        timeout: 3000,
+      });
+      return;
+    }
+    excelService.exportToExcel(
+      data,
+      departmentExcelColumns(companyOptions, branchOptions, departmentOptions),
+      "Danh_sach_phong_ban",
+    );
+  };
 
   const handleSearch = (isReset?: boolean) => {
     setPagination((prev) => ({
@@ -183,7 +309,7 @@ export default function DepartmentManagerPage() {
     },
     {
       key: "deactivate",
-      icon: <Trash2 className="size-3.5" />,
+      icon: <CirclePause className="size-3.5" />,
       tooltip: "Ngưng hoạt động",
       severity: "danger",
       visible: (record) => !record.isDeleted,
@@ -191,7 +317,7 @@ export default function DepartmentManagerPage() {
     },
     {
       key: "activate",
-      icon: <CheckCircle className="size-3.5" />,
+      icon: <CirclePlay className="size-3.5" />,
       tooltip: "Kích hoạt",
       severity: "success",
       visible: (record) => !!record.isDeleted,
@@ -249,7 +375,11 @@ export default function DepartmentManagerPage() {
           align: "between",
           leftContent: (
             <RowActions
-              actions={[CommonActions.create(() => setOpenCreate(true))]}
+              actions={[
+                CommonActions.create(() => setOpenCreate(true)),
+                CommonActions.uploadExcel(handleDownloadTemplate, handleImportExcel),
+                CommonActions.exportExcel(handleExportExcel),
+              ]}
               justify="start"
               gap="medium"
             />

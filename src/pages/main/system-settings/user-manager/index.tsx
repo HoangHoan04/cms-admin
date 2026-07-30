@@ -8,16 +8,19 @@ import { StatusTag } from "@/components/ui/status-tag";
 import type { PaginationDto } from "@/dto";
 import type { FilterUserDto, UserDto } from "@/dto/user.dto";
 import { useSelectBoxCompany } from "@/hooks/company";
-import { usePaginationUser } from "@/hooks/user";
+import { usePaginationUser, useToggleUserStatus } from "@/hooks/user";
 
-import { Eye } from "lucide-react";
-import { useState } from "react";
+import { ActionConfirm, type ActionConfirmRef } from "@/components/layout/ActionConfirm";
+import { Eye, Lock, LockOpen } from "lucide-react";
+import { useRef, useState } from "react";
 import DetailUserSheet from "./detail";
 
 const initFilter: FilterUserDto = {
   username: "",
   isDeleted: undefined,
 };
+
+type ActionType = "lock" | "unlock";
 
 export default function UserManagerPage() {
   const [filter, setFilter] = useState<FilterUserDto>(initFilter);
@@ -27,10 +30,16 @@ export default function UserManagerPage() {
     where: initFilter,
   });
   const [selectedRows, setSelectedRows] = useState<UserDto[]>([]);
+  const [selectedUser, setSelectedUser] = useState<UserDto | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
   const { data, isLoading, refetch, total } = usePaginationUser(pagination);
   const { data: companyOptions } = useSelectBoxCompany();
+  const [actionType, setActionType] = useState<ActionType | null>(null);
+
+  const { onToggleStatus, isLoading: isLoadingIsDeleted } = useToggleUserStatus();
+
+  const confirmRef = useRef<ActionConfirmRef>(null);
 
   const handleSearch = (isReset?: boolean) => {
     setPagination((prev) => ({
@@ -51,6 +60,29 @@ export default function UserManagerPage() {
       skip: (page - 1) * pageSize,
       take: pageSize,
     }));
+  };
+
+  const askConfirm = (record: UserDto, type: ActionType) => {
+    setSelectedUser(record);
+    setActionType(type);
+    confirmRef.current?.show();
+  };
+
+  const handleConfirm = async () => {
+    if (!selectedUser || !actionType) return;
+
+    switch (actionType) {
+      case "lock":
+        await onToggleStatus({ id: selectedUser.id, isDeleted: true });
+        break;
+      case "unlock":
+        await onToggleStatus({ id: selectedUser.id, isDeleted: false });
+        break;
+    }
+
+    await refetch();
+    setSelectedUser(null);
+    setActionType(null);
   };
 
   const filterFields: FilterField[] = [
@@ -151,7 +183,39 @@ export default function UserManagerPage() {
       severity: "info",
       onClick: (record) => setDetailId(record.id),
     },
+    {
+      key: "lock",
+      icon: <Lock className="size-3.5" />,
+      tooltip: "Khóa tài khoản",
+      severity: "danger",
+      visible: (record) => !record.isDeleted,
+      onClick: (record) => askConfirm(record, "lock"),
+    },
+    {
+      key: "unlock",
+      icon: <LockOpen className="size-3.5" />,
+      tooltip: "Mở khóa tài khoản",
+      severity: "success",
+      visible: (record) => !!record.isDeleted,
+      onClick: (record) => askConfirm(record, "unlock"),
+    },
   ];
+
+  const confirmConfig: Record<ActionType, { title: string; message: string; confirmText: string }> =
+    {
+      lock: {
+        title: "Xác nhận khóa tài khoản",
+        message: "Bạn có chắc chắn muốn khóa tài khoản này không?",
+        confirmText: "Khóa tài khoản",
+      },
+      unlock: {
+        title: "Xác nhận mở khóa tài khoản",
+        message: "Bạn có chắc chắn muốn mở khóa tài khoản này không?",
+        confirmText: "Mở khóa tài khoản",
+      },
+    };
+
+  const currentConfirm = actionType ? confirmConfig[actionType] : null;
 
   return (
     <BaseView>
@@ -166,7 +230,7 @@ export default function UserManagerPage() {
       <TableCustom<UserDto>
         data={data || []}
         columns={columns}
-        loading={isLoading}
+        loading={isLoading || isLoadingIsDeleted}
         enableSelection={true}
         selectedRows={selectedRows}
         onSelectionChange={setSelectedRows}
@@ -193,6 +257,16 @@ export default function UserManagerPage() {
       {detailId && (
         <DetailUserSheet open={!!detailId} onClose={() => setDetailId(null)} id={detailId} />
       )}
+
+      <ActionConfirm
+        ref={confirmRef}
+        title={currentConfirm?.title || "Xác nhận"}
+        message={currentConfirm?.message || "Bạn có chắc chắn muốn thực hiện hành động này?"}
+        confirmText={currentConfirm?.confirmText || "Xác nhận"}
+        cancelText="Hủy"
+        variant={actionType === "lock" ? "destructive" : "default"}
+        onConfirm={handleConfirm}
+      />
     </BaseView>
   );
 }

@@ -29,3 +29,8 @@ export interface UserSelectDto {
   code: string;
   name: string;
 }
+
+export interface ToggleUserStatusDto {
+  id: string;
+  isDeleted: boolean;
+}

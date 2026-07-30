@@ -914,7 +914,7 @@ function TableCustom<T extends Record<string, any>>({
                                 case "secondary":
                                   return "text-muted-foreground/70 border-muted-foreground/20 hover:bg-muted-foreground/10 hover:text-muted-foreground";
                                 default:
-                                  return "text-indigo-500/70 border-indigo-500/20 hover:bg-indigo-500/10 hover:text-indigo-500";
+                                  return "text-blue-500/70 border-blue-500/20 hover:bg-blue-500/10 hover:text-blue-500";
                               }
                             })();
 
