@@ -25,6 +25,10 @@ export const API_ENDPOINTS = {
     DOCUMENT: "/api/upload/upload-file/upload-document",
     SINGLE: "/api/upload/upload-file/upload-single",
     BULK_IMAGES: "/api/upload/upload-file/upload-multi",
+    S3: "/api/upload/upload-file/upload-s3",
+    S3_SINGLE: "/api/upload/upload-file/upload-single-s3",
+    S3_MULTI: "/api/upload/upload-file/upload-multi-s3",
+    DOWNLOAD_ZIP: "/api/upload/upload-file/download-images-zip",
   },
 
   COMPANY: {
