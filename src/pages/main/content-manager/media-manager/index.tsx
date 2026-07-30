@@ -146,6 +146,7 @@ export default function MediaManagerPage() {
       name: prev.name || fileName,
       fileType,
       fileSize: single.file?.size || prev.fileSize,
+      checksum: single.checksum || prev.checksum || "",
       duration: undefined,
     }));
 

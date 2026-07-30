@@ -12,6 +12,7 @@ interface UploadFileItem {
   name: string;
   url: string;
   file?: File;
+  checksum?: string;
 }
 
 export interface UploadFileDto {
@@ -19,6 +20,7 @@ export interface UploadFileDto {
   fileUrl: string;
   fileName?: string;
   file?: File;
+  checksum?: string;
 }
 
 interface FileUploadProps {
@@ -44,7 +46,7 @@ const mapInitValueToFileList = (
     mode === "multi" ? values : values.length > 0 ? [values[values.length - 1]] : [];
 
   return targetValues
-    .map((item, index) => {
+    .map((item, index): UploadFileItem | null => {
       if (typeof item === "string" && item) {
         return {
           uid: `url-${index}-${Date.now()}-${Math.random()}`,
@@ -57,6 +59,7 @@ const mapInitValueToFileList = (
           uid: item.id || `file-${index}-${Date.now()}-${Math.random()}`,
           name: item.fileName || "file",
           url: item.fileUrl,
+          checksum: item.checksum,
         };
       }
       return null;
@@ -70,6 +73,7 @@ const mapFileListToDto = (fileList: UploadFileItem[]): UploadFileDto[] =>
     fileUrl: file.url,
     fileName: file.name,
     file: file.file,
+    checksum: file.checksum,
   }));
 
 const getAcceptType = (type: FileUploadProps["type"]): string => {
@@ -142,6 +146,7 @@ export default function FileUploadCustom({
           name: response.fileName || file.name,
           url: response.fileUrl,
           file: file,
+          checksum: response.checksum,
         };
 
         let newFileList: UploadFileItem[] = [];
