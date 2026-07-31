@@ -20,9 +20,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSelectBoxBranch } from "@/hooks/branch";
-import { usePairDevice, useDiscoverLocalDevices } from "@/hooks/device";
-import { Wifi, Loader2, ArrowLeft } from "lucide-react";
-import { useMemo, useState, useEffect } from "react";
+import { useDiscoverLocalDevices, usePairDevice } from "@/hooks/device";
+import { ArrowLeft, Loader2, Wifi } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 export function DiscoverDeviceModal({ children }: { children?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -35,10 +35,12 @@ export function DiscoverDeviceModal({ children }: { children?: React.ReactNode }
 
   const { onPairDevice, isLoading } = usePairDevice();
   const { data: branchOptions, isLoading: isBranchLoading } = useSelectBoxBranch();
-  
-  // Trigger scan when modal opens on Step 1
-  const { data: localDevices, isLoading: isScanning, refetch: refetchLocal } =
-    useDiscoverLocalDevices(open && step === 1);
+
+  const {
+    data: localDevices,
+    isLoading: isScanning,
+    refetch: refetchLocal,
+  } = useDiscoverLocalDevices(open && step === 1);
 
   useEffect(() => {
     if (!open) {
@@ -110,9 +112,7 @@ export function DiscoverDeviceModal({ children }: { children?: React.ReactNode }
         {step === 1 ? (
           <div className="py-4 grid gap-4">
             <div className="flex items-center justify-between border-b border-zinc-805 pb-2">
-              <span className="text-xs text-zinc-400">
-                Mạng: Cùng địa chỉ IP công cộng (NAT)
-              </span>
+              <span className="text-xs text-zinc-400">Mạng: Cùng địa chỉ IP công cộng (NAT)</span>
               <Button
                 type="button"
                 size="sm"
@@ -134,9 +134,12 @@ export function DiscoverDeviceModal({ children }: { children?: React.ReactNode }
             ) : !localDevices || localDevices.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
                 <Wifi className="size-8 text-zinc-600" />
-                <span className="text-sm font-medium text-zinc-400">Không tìm thấy thiết bị nào</span>
+                <span className="text-sm font-medium text-zinc-400">
+                  Không tìm thấy thiết bị nào
+                </span>
                 <span className="text-xs text-zinc-500 max-w-xs">
-                  Hãy chắc chắn thiết bị Player đã mở, đang hiển thị mã OTP 6 số và kết nối cùng Wi-Fi.
+                  Hãy chắc chắn thiết bị Player đã mở, đang hiển thị mã OTP 6 số và kết nối cùng
+                  Wi-Fi.
                 </span>
               </div>
             ) : (

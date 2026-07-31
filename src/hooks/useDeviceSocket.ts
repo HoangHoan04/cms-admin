@@ -1,11 +1,10 @@
 ﻿import { enumData } from "@/common/enums";
-import { API_ROUTES } from "@/services";
-import { useToast } from "@/store/toastStore";
+import { API_ENDPOINTS, API_ROUTES } from "@/services";
 import { useUser } from "@/store/authStore";
+import { useToast } from "@/store/toastStore";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
-import { API_ENDPOINTS } from "@/services";
 
 interface DeviceStatusChangedPayload {
   deviceId: string;
@@ -22,11 +21,6 @@ interface DeviceCommandAckPayload {
   failedReason?: string;
 }
 
-/**
- * Hook ket noi WebSocket den backend va xu ly cac su kien thiet bi realtime:
- * - device:statusChanged -> invalidate query de refresh danh sach thiet bi
- * - device:commandAck -> hien thi toast ket qua lenh tu xa
- */
 export function useDeviceSocket() {
   const user = useUser();
   const queryClient = useQueryClient();
@@ -46,43 +40,39 @@ export function useDeviceSocket() {
     socketRef.current = socket;
 
     socket.on("connect", () => {
-      console.log("[DeviceSocket] Ket noi thanh cong:", socket.id);
+      console.log("Kết nối socket thành công");
     });
 
     socket.on("disconnect", () => {
-      console.log("[DeviceSocket] Mat ket noi");
+      console.log("Mất kết nối socket");
     });
 
-    // Lang nghe thay doi trang thai thiet bi
     socket.on("device:statusChanged", (payload: DeviceStatusChangedPayload) => {
-      console.log("[DeviceSocket] device:statusChanged", payload);
-      // Lam moi danh sach thiet bi trong React Query
+      console.log("Thay đổi trạng thái", payload);
       queryClient.invalidateQueries({
         queryKey: [API_ENDPOINTS.DEVICE.PAGINATION],
       });
     });
 
-    // Lang nghe ket qua lenh tu xa tu player
     socket.on("device:commandAck", (payload: DeviceCommandAckPayload) => {
-      console.log("[DeviceSocket] device:commandAck", payload);
+      console.log("Ack lệnh", payload);
 
       const commandName =
-        (enumData.REMOTE_ACTION_CONFIG as Record<string, { name: string }>)[
-          payload.commandType
-        ]?.name || payload.commandType;
+        (enumData.REMOTE_ACTION_CONFIG as Record<string, { name: string }>)[payload.commandType]
+          ?.name || payload.commandType;
 
       if (payload.status === "ACKED") {
         showToast({
           type: "success",
-          title: "Lenh thanh cong",
-          message: `[${payload.deviceName}] ${commandName} da duoc thuc thi thanh cong`,
+          title: "Thành công",
+          message: `[${payload.deviceName}] ${commandName} đã được thực hiện thành công`,
           timeout: 4000,
         });
       } else {
         showToast({
           type: "error",
-          title: "Lenh that bai",
-          message: `[${payload.deviceName}] ${commandName} that bai: ${payload.failedReason || "Loi khong xac dinh"}`,
+          title: "Thất bại",
+          message: `[${payload.deviceName}] ${commandName} thất bại: ${payload.failedReason || " lỗi không xác định"}`,
           timeout: 6000,
         });
       }
