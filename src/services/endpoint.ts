@@ -76,6 +76,7 @@ export const API_ENDPOINTS = {
     SELECT_BOX: "/api/admin/device/select-box",
     UPDATE: "/api/admin/device/update",
     PAIR: "/api/admin/device/pair",
+    DISCOVER_LOCAL: "/api/admin/device/discover-local",
     TOGGLE_STATUS: "/api/admin/device/toggle-status",
     APPROVE: "/api/admin/device/approve",
     DELETE: "/api/admin/device/delete",
