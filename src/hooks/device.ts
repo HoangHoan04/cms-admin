@@ -303,3 +303,27 @@ export const useDeleteDevice = () => {
 
   return { onDeleteDevice, isLoading };
 };
+
+export interface DiscoveredDeviceDto {
+  id: string;
+  deviceHintCode: string;
+  osType: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export const useDiscoverLocalDevices = (enabled: boolean = false) => {
+  const { data, isLoading, refetch, error, isFetching } = useQuery<SuccessResponse<DiscoveredDeviceDto[]>>({
+    queryKey: [API_ENDPOINTS.DEVICE.DISCOVER_LOCAL],
+    queryFn: () => rootApiService.get(API_ENDPOINTS.DEVICE.DISCOVER_LOCAL),
+    enabled,
+    refetchOnWindowFocus: false,
+  });
+
+  return {
+    data: data?.data || [],
+    isLoading: isLoading || isFetching,
+    refetch,
+    error,
+  };
+};
