@@ -212,7 +212,7 @@ export default function PlaylistTargetSheet({
       },
       {
         name: "priority",
-        label: "Độ ưu tiên",
+        label: "Độ ưu tiên (số nhỏ = ưu tiên cao hơn)",
         type: "number",
         min: 1,
         max: 100,
