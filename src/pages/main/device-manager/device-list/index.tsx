@@ -1,6 +1,7 @@
 import { ROUTES } from "@/common/constants";
 import { enumData } from "@/common/enums";
 import { PairDeviceModal } from "@/components/device/PairDeviceModal";
+import { DiscoverDeviceModal } from "@/components/device/DiscoverDeviceModal";
 import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
 import { ActionConfirm } from "@/components/layout/ActionConfirm";
 import BaseView from "@/components/layout/BaseView";
@@ -14,7 +15,7 @@ import type { DeviceDto, FilterDeviceDto, PaginationDto } from "@/dto";
 import { useSelectBoxBranch } from "@/hooks/branch";
 import { usePaginationDevice, useSendDeviceCommand, useToggleDeviceStatus } from "@/hooks/device";
 import { useRouter } from "@/routes/hooks";
-import { CheckCircle, Eye, Power, PowerOff, RefreshCw, Scan } from "lucide-react";
+import { CheckCircle, Eye, Power, PowerOff, RefreshCw, Scan, Wifi } from "lucide-react";
 import { useRef, useState } from "react";
 
 const initFilter: FilterDeviceDto = {
@@ -336,12 +337,20 @@ export default function DeviceManagerPage() {
           show: true,
           align: "between",
           leftContent: (
-            <PairDeviceModal>
-              <Button size="sm">
-                <CheckCircle className="mr-2 size-4" />
-                Kết nối thiết bị mới
-              </Button>
-            </PairDeviceModal>
+            <div className="flex gap-2">
+              <PairDeviceModal>
+                <Button size="sm">
+                  <CheckCircle className="mr-2 size-4" />
+                  Kết nối thiết bị mới
+                </Button>
+              </PairDeviceModal>
+              <DiscoverDeviceModal>
+                <Button size="sm" variant="outline">
+                  <Wifi className="mr-2 size-4 text-emerald-500" />
+                  Dò tìm thiết bị qua Wi-Fi
+                </Button>
+              </DiscoverDeviceModal>
+            </div>
           ),
           showRefreshButton: true,
           onRefresh: refetch,
