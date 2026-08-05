@@ -17,3 +17,4 @@ export * from "./role.dto";
 export * from "./screen-resolution.dto";
 export * from "./time-slot.dto";
 export * from "./user.dto";
+export * from "./user-session.dto";

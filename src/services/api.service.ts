@@ -1,5 +1,5 @@
 import { EHttpHeaders } from "@/common/constants";
-import { tokenCache } from "@/utils";
+import { deviceIdCache, tokenCache } from "@/utils";
 import { API_ENDPOINTS, API_ROUTES } from "./endpoint";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -88,6 +88,11 @@ const executeFetch = async <T>(
 
   if (token) {
     authHeaders[EHttpHeaders.AUTHORIZATION] = `Bearer ${token}`;
+  }
+
+  const deviceId = deviceIdCache.get();
+  if (deviceId) {
+    authHeaders[EHttpHeaders.TOKEN_ID] = deviceId;
   }
 
   const isFormData = body instanceof FormData;

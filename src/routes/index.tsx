@@ -35,6 +35,7 @@ import AssignPermissionPage from "@/pages/main/role-manager/assign-permission";
 import RoleListPage from "@/pages/main/role-manager/role-list";
 import RoleEmployeePage from "@/pages/main/role-manager/role-list/list-role-employee";
 import UserManagerPage from "@/pages/main/system-settings/user-manager";
+import SessionManagerPage from "@/pages/main/system-settings/session-manager";
 import NotFound from "@/pages/other/NotFound";
 import { Route, Routes } from "react-router-dom";
 import PrivateRoute from "./PrivateRoute";
@@ -193,6 +194,10 @@ export default function AppRoutes() {
             <Route
               path={ROUTES.MAIN.SYSTEM_SETTINGS.children.USER_MANAGER.path}
               element={<UserManagerPage />}
+            />
+            <Route
+              path={ROUTES.MAIN.SYSTEM_SETTINGS.children.SESSION_MANAGER.path}
+              element={<SessionManagerPage />}
             />
           </Route>
         </Route>

@@ -14,7 +14,15 @@ export const API_ENDPOINTS = {
     ME: "/api/admin/auth/me",
     UPDATE_PASSWORD: "/api/admin/auth/update-password",
     CHANGE_PASSWORD: "/api/admin/auth/change-password",
+    GET_TOKEN_ID: "/api/admin/auth/get-token-id",
     CLEAN_TOKENS: "/api/admin/auth/clean-tokens",
+    SESSION_MANAGER: {
+      VERIFY_PASSWORD: "/api/admin/auth/session-manager/verify-password",
+      PAGINATION: "/api/admin/auth/session-manager/pagination",
+      REVOKE: "/api/admin/auth/session-manager/revoke",
+      LOCK_DEVICE: "/api/admin/auth/session-manager/lock-device",
+      UNLOCK_DEVICE: "/api/admin/auth/session-manager/unlock-device",
+    },
   },
 
   ACTION_LOG: "/api/admin/action-log/pagination",
