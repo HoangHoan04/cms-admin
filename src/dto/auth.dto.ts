@@ -25,6 +25,7 @@ export interface UserLogInResponseDto {
   user: UserSessionDto;
   accessToken: string;
   refreshToken: string;
+  tokenId?: string;
   lstPermission?: PermissionItem[];
   message?: string;
 }

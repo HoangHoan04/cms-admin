@@ -12,6 +12,7 @@ import {
   Home,
   KeyRound,
   Layout,
+  LogIn,
   Monitor,
   Network,
   PlaySquare,
@@ -352,6 +353,12 @@ export const ROUTES = {
           label: "Người dùng",
           path: "/system-settings/user-manager",
           icon: Users,
+        },
+        SESSION_MANAGER: {
+          key: "SESSION_MANAGER",
+          label: "Phiên đăng nhập",
+          path: "/system-settings/session-manager",
+          icon: LogIn,
         },
         GENERAL_SETTINGS: {
           key: "GENERAL_SETTINGS",
