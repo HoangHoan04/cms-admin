@@ -157,8 +157,42 @@ const rootApiService = {
     request<T>(url, "PUT", { body, headers }),
   patch: <T>(url: string, body?: any, headers?: Record<string, string>) =>
     request<T>(url, "PATCH", { body, headers }),
-  delete: <T>(url: string, headers?: Record<string, string>) =>
-    request<T>(url, "DELETE", { headers }),
+  delete: <T>(url: string, headers?: Record<string, string>) => request<T>(url, "DELETE", { headers }),
+  postWithProgress: <T>(
+    url: string,
+    body: FormData,
+    onProgress?: (percent: number) => void,
+    timeout = 10 * 60_000,
+  ) =>
+    new Promise<T>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_ROUTES.BASE_URL}${url}`);
+      const token = tokenCache.getAccessToken();
+      if (token) xhr.setRequestHeader(EHttpHeaders.AUTHORIZATION, `Bearer ${token}`);
+      const deviceId = deviceIdCache.get();
+      if (deviceId) xhr.setRequestHeader(EHttpHeaders.TOKEN_ID, deviceId);
+      xhr.timeout = timeout;
+      xhr.upload.onprogress = (event) => {
+        if (!event.lengthComputable || !onProgress) return;
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            resolve(JSON.parse(xhr.responseText) as T);
+          } catch (err) {
+            reject(err);
+          }
+          return;
+        }
+        const error = new Error(xhr.statusText);
+        (error as any).status = xhr.status;
+        reject(error);
+      };
+      xhr.onerror = () => reject(new Error("Network error"));
+      xhr.ontimeout = () => reject(new Error("Request timed out"));
+      xhr.send(body);
+    }),
 };
 
 export { rootApiService };

@@ -15,7 +15,7 @@ import type {
   UpdatePlaylistTargetDto,
 } from "@/dto/playlist.dto";
 import { useSelectBoxBranch } from "@/hooks/branch";
-import { usePaginationDevice } from "@/hooks/device";
+import { useSelectBoxDevice } from "@/hooks/device";
 import { useSelectBoxDeviceGroup } from "@/hooks/device-group";
 import {
   useCreatePlaylistTarget,
@@ -49,11 +49,7 @@ export default function ScheduleAssignPage() {
   const { data: timeSlots } = useSelectBoxTimeSlot();
   const { data: branchOptions } = useSelectBoxBranch();
   const { data: groupOptions } = useSelectBoxDeviceGroup();
-  const { data: devices } = usePaginationDevice({
-    skip: 0,
-    take: 1000,
-    where: {},
-  });
+  const { data: devices } = useSelectBoxDevice();
 
   const { onCreateTarget } = useCreatePlaylistTarget();
   const { onUpdateTarget } = useUpdatePlaylistTarget();
@@ -67,14 +63,14 @@ export default function ScheduleAssignPage() {
     () => ({
       DEVICE: (devices || []).map((d) => ({
         id: d.id,
-        name: d.name || d.deviceCode,
+        name: d.name || d.deviceCode || d.id,
       })),
       BRANCH: branchOptions || [],
       DEVICE_GROUP: groupOptions || [],
       ALL: [
         ...(devices || []).map((d) => ({
           id: d.id,
-          name: d.name || d.deviceCode,
+          name: d.name || d.deviceCode || d.id,
         })),
         ...(branchOptions || []),
         ...(groupOptions || []),
