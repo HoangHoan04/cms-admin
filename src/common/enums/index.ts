@@ -8,7 +8,7 @@ export const enumData = {
     LST_PAGESIZE: [10, 20, 50, 100],
     TOTAL: 0,
   },
-  maxSizeUpload: 5 * 1024 * 1024,
+  maxSizeUpload: 200 * 1024 * 1024,
 
   STATUS_FILTER: {
     ACTIVE: { code: "ACTIVE", name: "Đang hoạt động", value: false },

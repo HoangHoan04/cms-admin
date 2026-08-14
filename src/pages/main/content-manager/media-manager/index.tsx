@@ -369,15 +369,48 @@ export default function MediaManagerPage() {
       </div>
 
       {viewMode === "grid" ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {(data || []).map((media) => (
-            <MediaCard
-              key={media.id}
-              media={media}
-              onClick={() => openDetail(media)}
-              onToggle={() => askToggle(media)}
-            />
-          ))}
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {(data || []).map((media) => (
+              <MediaCard
+                key={media.id}
+                media={media}
+                onClick={() => openDetail(media)}
+                onToggle={() => askToggle(media)}
+              />
+            ))}
+          </div>
+          <div className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
+            <span>
+              {total || 0} mục · trang {Math.floor(pagination.skip / pagination.take) + 1}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pagination.skip <= 0}
+              onClick={() =>
+                handlePageChange(
+                  Math.max(1, Math.floor(pagination.skip / pagination.take)),
+                  pagination.take,
+                )
+              }
+            >
+              Trước
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pagination.skip + pagination.take >= (total || 0)}
+              onClick={() =>
+                handlePageChange(
+                  Math.floor(pagination.skip / pagination.take) + 2,
+                  pagination.take,
+                )
+              }
+            >
+              Sau
+            </Button>
+          </div>
         </div>
       ) : (
         <TableCustom<MediaDto>
@@ -600,6 +633,7 @@ function MediaThumbnail({
       <img
         src={media.fileUrl}
         alt={media.name}
+        loading="lazy"
         className={`object-cover ${className}`}
         onError={(e) => {
           (e.target as HTMLImageElement).src = "";

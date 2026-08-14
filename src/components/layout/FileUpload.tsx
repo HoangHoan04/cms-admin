@@ -101,7 +101,7 @@ export default function FileUploadCustom({
   mode = "single",
   disabled = false,
 }: FileUploadProps) {
-  const { uploadFile, isLoading } = useUploadFile();
+  const { uploadFile, isLoading, progress } = useUploadFile();
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -127,11 +127,12 @@ export default function FileUploadCustom({
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (file.size / 1024 / 1024 >= maxSize) {
+    if (file.size >= maxSize) {
+      const maxMb = Math.round(maxSize / 1024 / 1024);
       showToast({
         type: "error",
         title: "Lỗi",
-        message: `Tệp tin quá lớn. Vui lòng chọn tệp tin nhỏ hơn ${maxSize} MB.`,
+        message: `Tệp tin quá lớn. Vui lòng chọn tệp tin nhỏ hơn ${maxMb} MB.`,
       });
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
@@ -266,7 +267,10 @@ export default function FileUploadCustom({
               disabled={isLoading}
             />
             {isLoading ? (
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              <div className="flex flex-col items-center gap-1 px-2">
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                <span className="text-[10px] text-muted-foreground">{progress}%</span>
+              </div>
             ) : (
               <>
                 <PlusCircle className="w-6 h-6 text-muted-foreground" />
@@ -284,7 +288,7 @@ export default function FileUploadCustom({
             : type === "audio"
               ? "Chỉ chấp nhận tệp tin âm thanh"
               : "Chỉ chấp nhận tệp tin tài liệu"}{" "}
-          • Tối đa: {maxSize}MB
+          • Tối đa: {Math.round(maxSize / 1024 / 1024)}MB
         </div>
       )}
 

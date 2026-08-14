@@ -41,20 +41,28 @@ const getUploadEndpoint = (type: UploadFileType): string => {
 
 export const useUploadFile = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   const uploadFile = async (
     file: File,
     type: UploadFileType = "image",
+    onProgress?: (percent: number) => void,
   ): Promise<UploadFileResponse | null> => {
     setIsLoading(true);
+    setProgress(0);
     try {
       const formData = new FormData();
       formData.append("file", file);
 
-      const response = await rootApiService.post<UploadFileResponse>(
+      const response = await rootApiService.postWithProgress<UploadFileResponse>(
         getUploadEndpoint(type),
         formData,
+        (percent) => {
+          setProgress(percent);
+          onProgress?.(percent);
+        },
       );
+      setProgress(100);
       return response;
     } finally {
       setIsLoading(false);
@@ -189,5 +197,6 @@ export const useUploadFile = () => {
     uploadMultiS3,
     downloadImagesZip,
     isLoading,
+    progress,
   };
 };

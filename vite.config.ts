@@ -18,7 +18,7 @@ export default defineConfig({
     tailwindcss(),
   ],
   server: {
-    port: 3005,
+    port: 3510,
     strictPort: true,
     open: true,
   },
