@@ -25,6 +25,7 @@ export interface EmergencyBroadcastDto extends BaseDto {
 export interface CreateEmergencyBroadcastDto {
   mediaId: string;
   targetType: PlaylistTargetType;
+  targetRefId?: string;
   deviceId?: string;
   branchId?: string;
   deviceGroupId?: string;
@@ -40,7 +41,9 @@ export interface UpdateEmergencyBroadcastDto extends Partial<CreateEmergencyBroa
 
 export interface FilterEmergencyBroadcastDto {
   search?: string;
-  isActive?: boolean;
+  targetType?: PlaylistTargetType;
+  effectiveDate?: [string, string] | null;
+  isActive?: boolean | null;
   isDeleted?: boolean;
 }
 

@@ -1,5 +1,5 @@
 import { enumData, type PlaylistTargetType } from "@/common/enums";
-import { buildDateIso, formatDate, formatTime } from "@/common/helpers";
+import { formatTime } from "@/common/helpers";
 import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
 import { ActionConfirm } from "@/components/layout/ActionConfirm";
 import { FormCustom, type FormField, type FormRef } from "@/components/layout/FormCustom";
@@ -40,7 +40,7 @@ export default function PlaylistTargetSheet({
   const [confirmMessage, setConfirmMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [targetType, setTargetType] = useState<PlaylistTargetType>(
-    initData?.targetType || "DEVICE",
+    initData?.targetType || (enumData.PLAYLIST_TARGET_TYPE.DEVICE.code as PlaylistTargetType),
   );
   const [targetRefId, setTargetRefId] = useState(
     initData?.deviceId || initData?.branchId || initData?.deviceGroupId || "",
@@ -49,9 +49,14 @@ export default function PlaylistTargetSheet({
   const { data: targetGlobalSchedules } = useListPlaylistTargets(
     targetRefId
       ? {
-          deviceId: targetType === "DEVICE" ? targetRefId : undefined,
-          branchId: targetType === "BRANCH" ? targetRefId : undefined,
-          deviceGroupId: targetType === "DEVICE_GROUP" ? targetRefId : undefined,
+          deviceId:
+            targetType === enumData.PLAYLIST_TARGET_TYPE.DEVICE.code ? targetRefId : undefined,
+          branchId:
+            targetType === enumData.PLAYLIST_TARGET_TYPE.BRANCH.code ? targetRefId : undefined,
+          deviceGroupId:
+            targetType === enumData.PLAYLIST_TARGET_TYPE.DEVICE_GROUP.code
+              ? targetRefId
+              : undefined,
         }
       : null,
   );
@@ -79,7 +84,8 @@ export default function PlaylistTargetSheet({
 
   const handleValuesChange = (allValues: Record<string, any>) => {
     const nextTargetRefId = allValues.targetRefId || "";
-    const nextTargetType = allValues.targetType || "DEVICE";
+    const nextTargetType =
+      (allValues.targetType || enumData.PLAYLIST_TARGET_TYPE.DEVICE.code) as PlaylistTargetType;
     if (nextTargetRefId !== targetRefId) {
       setTargetRefId(nextTargetRefId);
     }
@@ -88,35 +94,26 @@ export default function PlaylistTargetSheet({
     }
   };
 
-  const initialValues = useMemo(() => {
-    if (!initData) {
-      return {
-        targetType: enumData.PLAYLIST_TARGET_TYPE.DEVICE.code,
-        recurrenceType: enumData.RECURRENCE_TYPE.NONE.code,
-        recurrenceInterval: 1,
-        recurrenceEndDate: "",
-        priority: 1,
-        isActive: true,
-      };
+  useEffect(() => {
+    if (open) {
+      setTargetType(
+        initData?.targetType || (enumData.PLAYLIST_TARGET_TYPE.DEVICE.code as PlaylistTargetType),
+      );
+      setTargetRefId(
+        initData?.deviceId || initData?.branchId || initData?.deviceGroupId || "",
+      );
     }
+  }, [open, initData]);
+
+  const initialValues = useMemo(() => {
+    if (!initData) return undefined;
 
     return {
-      targetType: initData.targetType,
-      targetRefId: initData.deviceId || initData.branchId || initData.deviceGroupId || "",
-      timeSlotId: initData.timeSlotId || "",
-      startDate: formatDate(initData.startDate, "YYYY-MM-DD"),
-      endDate: formatDate(initData.endDate, "YYYY-MM-DD"),
-      recurrenceType: initData.recurrenceType || enumData.RECURRENCE_TYPE.NONE.code,
-      recurrenceInterval: initData.recurrenceInterval || 1,
+      ...initData,
+      targetRefId: initData.deviceId || initData.branchId || initData.deviceGroupId,
       recurrenceDaysOfWeek: initData.recurrenceDaysOfWeek
         ? initData.recurrenceDaysOfWeek.split(",")
         : [],
-      recurrenceEndDate: initData.recurrenceEndDate
-        ? formatDate(initData.recurrenceEndDate, "YYYY-MM-DD")
-        : "",
-      priority: initData.priority,
-      isActive: initData.isActive,
-      eventName: initData.eventName || "",
     };
   }, [initData]);
 
@@ -133,12 +130,16 @@ export default function PlaylistTargetSheet({
         label: "Loại đối tượng",
         type: "select",
         required: true,
+        defaultValue: enumData.PLAYLIST_TARGET_TYPE.DEVICE.code,
         options: Object.values(enumData.PLAYLIST_TARGET_TYPE).map((t) => ({
           id: t.code,
           name: t.name,
           value: t.code,
         })),
-        onChange: (val: string) => setTargetType(val as PlaylistTargetType),
+        onChange: (val: string, form?: any) => {
+          setTargetType(val as PlaylistTargetType);
+          form?.setFieldsValue?.({ targetRefId: undefined });
+        },
       },
       {
         name: "targetRefId",
@@ -181,6 +182,7 @@ export default function PlaylistTargetSheet({
         label: "Kiểu lặp",
         type: "select",
         required: true,
+        defaultValue: enumData.RECURRENCE_TYPE.NONE.code,
         options: Object.values(enumData.RECURRENCE_TYPE).map((r) => ({
           id: r.code,
           name: r.name,
@@ -201,6 +203,7 @@ export default function PlaylistTargetSheet({
         name: "recurrenceInterval",
         label: "Khoảng lặp (tuần/tháng/ngày)",
         type: "number",
+        defaultValue: 1,
         min: 1,
         placeholder: "Ví dụ: 1",
       },
@@ -214,6 +217,7 @@ export default function PlaylistTargetSheet({
         name: "priority",
         label: "Độ ưu tiên (số nhỏ = ưu tiên cao hơn)",
         type: "number",
+        defaultValue: 1,
         min: 1,
         max: 100,
       },
@@ -229,34 +233,10 @@ export default function PlaylistTargetSheet({
   const savePlaylistTarget = async (values: Record<string, any>) => {
     setLoading(true);
     try {
-      const payload: CreatePlaylistTargetDto = {
+      await onSubmit({
         playlistId,
-        targetType: values.targetType,
-        timeSlotId: values.timeSlotId || undefined,
-        startDate: buildDateIso(values.startDate),
-        endDate: buildDateIso(values.endDate, true),
-        recurrenceType: values.recurrenceType,
-        recurrenceInterval: values.recurrenceInterval
-          ? Number(values.recurrenceInterval)
-          : undefined,
-        recurrenceDaysOfWeek: Array.isArray(values.recurrenceDaysOfWeek)
-          ? values.recurrenceDaysOfWeek.join(",")
-          : values.recurrenceDaysOfWeek,
-        recurrenceEndDate: values.recurrenceEndDate
-          ? buildDateIso(values.recurrenceEndDate, true)
-          : undefined,
-        priority: Number(values.priority) || 1,
-        eventName: values.eventName || undefined,
-      };
-
-      if (values.targetType === enumData.PLAYLIST_TARGET_TYPE.DEVICE.code)
-        payload.deviceId = values.targetRefId;
-      if (values.targetType === enumData.PLAYLIST_TARGET_TYPE.BRANCH.code)
-        payload.branchId = values.targetRefId;
-      if (values.targetType === enumData.PLAYLIST_TARGET_TYPE.DEVICE_GROUP.code)
-        payload.deviceGroupId = values.targetRefId;
-
-      await onSubmit(payload);
+        ...values,
+      } as CreatePlaylistTargetDto);
       onClose();
     } catch (err) {
       showToast({

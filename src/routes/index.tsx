@@ -30,12 +30,13 @@ import DetailLayoutPage from "@/pages/main/layout-manager/layout-list/detail";
 import EditLayoutPage from "@/pages/main/layout-manager/layout-list/edit";
 import ScreenResolutionManagerPage from "@/pages/main/layout-manager/screen-resolution";
 import ActionLogManagerPage from "@/pages/main/report-manager/action-log";
+import DisplayAvailabilityPage from "@/pages/main/report-manager/display-availability";
 import PlayLogManagerPage from "@/pages/main/report-manager/play-log";
 import AssignPermissionPage from "@/pages/main/role-manager/assign-permission";
 import RoleListPage from "@/pages/main/role-manager/role-list";
 import RoleEmployeePage from "@/pages/main/role-manager/role-list/list-role-employee";
-import UserManagerPage from "@/pages/main/system-settings/user-manager";
 import SessionManagerPage from "@/pages/main/system-settings/session-manager";
+import UserManagerPage from "@/pages/main/system-settings/user-manager";
 import NotFound from "@/pages/other/NotFound";
 import { Route, Routes } from "react-router-dom";
 import PrivateRoute from "./PrivateRoute";
@@ -140,6 +141,10 @@ export default function AppRoutes() {
               element={<DeviceGroupManagerPage />}
             />
 
+            <Route
+              path={ROUTES.MAIN.REPORTS_MANAGER.children.DISPLAY_AVAILABILITY.path}
+              element={<DisplayAvailabilityPage />}
+            />
             <Route
               path={ROUTES.MAIN.REPORTS_MANAGER.children.PLAY_LOG.path}
               element={<PlayLogManagerPage />}

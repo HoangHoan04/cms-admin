@@ -82,15 +82,14 @@ export const CommonActions = {
   uploadExcel: (
     onDownloadTemplate: () => void,
     onImportExcel: () => void,
-    label = "Nhập Excel"
+    label = "Nhập Excel",
   ): ActionItem => ({
     key: "upload-excel",
     label,
     icon: <Upload className="size-3.5" />,
     variant: "outline",
     size: "sm",
-    className:
-      "border-blue-500 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700",
+    className: "border-blue-500 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700",
     dropdownItems: [
       {
         key: "download-template",

@@ -1,7 +1,7 @@
 import { ROUTES } from "@/common/constants";
 import { enumData } from "@/common/enums";
-import { PairDeviceModal } from "@/components/device/PairDeviceModal";
 import { DiscoverDeviceModal } from "@/components/device/DiscoverDeviceModal";
+import { PairDeviceModal } from "@/components/device/PairDeviceModal";
 import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
 import { ActionConfirm } from "@/components/layout/ActionConfirm";
 import BaseView from "@/components/layout/BaseView";
@@ -155,7 +155,7 @@ export default function DeviceManagerPage() {
       label: "Trạng thái hoạt động",
       type: "select",
       placeholder: "Chọn trạng thái",
-      options: Object.values(enumData.STATUS_FILTER || {}).map((item) => ({
+      options: Object.values(enumData.STATUS_ISDELETED_FILTER || {}).map((item) => ({
         label: item.name,
         value: item.value,
       })),
@@ -222,8 +222,8 @@ export default function DeviceManagerPage() {
           severity={rowData.isDeleted ? "danger" : "success"}
           value={
             rowData.isDeleted
-              ? enumData.STATUS_FILTER.INACTIVE.name
-              : enumData.STATUS_FILTER.ACTIVE.name
+              ? enumData.STATUS_ISDELETED_FILTER.INACTIVE.name
+              : enumData.STATUS_ISDELETED_FILTER.ACTIVE.name
           }
         />
       ),

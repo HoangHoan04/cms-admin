@@ -23,7 +23,7 @@ function ActionLog({ functionType, functionId, title }: ActionLogProps) {
 
   const [pagination, setPagination] = useState<PaginationDto<ActionLogFilterDto>>({
     skip: 0,
-    take: enumData.PAGE.PAGESIZE,
+    take: enumData.PAGE.PAGE_SIZE,
     where: {},
   });
 

@@ -1,11 +1,13 @@
+import { enumData } from "@/common/enums";
 import { formatDateTime } from "@/common/helpers/formatHelper";
 import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
 import { ActionConfirm } from "@/components/layout/ActionConfirm";
 import BaseView from "@/components/layout/BaseView";
+import { CommonActions } from "@/components/layout/CommonActions";
 import FilterCustom, { type FilterField } from "@/components/layout/FilterCustom";
+import { RowActions } from "@/components/layout/RowActions";
 import TableCustom, { type RowAction, type TableColumn } from "@/components/layout/TableCustom";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { PaginationDto } from "@/dto";
 import type {
@@ -17,13 +19,16 @@ import {
   usePaginationEmergencyBroadcast,
   useToggleEmergencyBroadcastStatus,
 } from "@/hooks/emergency-broadcast";
-import { AlertTriangle, Pencil, PlusCircle, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
-import AddEmergencySheet from "./components/AddEmergencySheet";
+import AddEmergencySheet from "./add";
 
 const initFilter: FilterEmergencyBroadcastDto = {
   search: "",
+  targetType: undefined,
+  effectiveDate: null,
   isActive: undefined,
+  isDeleted: false,
 };
 
 export default function EmergencyManagerPage() {
@@ -71,19 +76,47 @@ export default function EmergencyManagerPage() {
       label: "Nội dung cảnh báo",
       type: "input",
       placeholder: "Nhập nội dung cảnh báo để tìm...",
-      col: 6,
+      col: 8,
+    },
+    {
+      key: "targetType",
+      label: "Loại đối tượng",
+      type: "select",
+      placeholder: "Chọn loại đối tượng",
+      options: Object.values(enumData.PLAYLIST_TARGET_TYPE || {}).map((item) => ({
+        label: item.name,
+        value: item.code,
+      })),
+      col: 8,
+    },
+    {
+      key: "effectiveDate",
+      label: "Thời gian hiệu lực",
+      type: "dateRange",
+      placeholder: "Chọn khoảng ngày bắt đầu - kết thúc",
+      col: 8,
     },
     {
       key: "isActive",
-      label: "Trạng thái hoạt động",
+      label: "Trạng thái kích hoạt",
       type: "select",
       placeholder: "Tất cả",
-      options: [
-        { label: "Tất cả", value: null },
-        { label: "Kích hoạt", value: true },
-        { label: "Tắt", value: false },
-      ],
-      col: 6,
+      options: Object.values(enumData.STATUS_ISACTIVE_FILTER).map((s) => ({
+        label: s.name,
+        value: s.value,
+      })),
+      col: 8,
+    },
+    {
+      key: "isDeleted",
+      label: "Trạng thái xóa mềm",
+      type: "select",
+      placeholder: "Tất cả",
+      options: Object.values(enumData.STATUS_ISDELETED_FILTER).map((s) => ({
+        label: s.name,
+        value: s.value,
+      })),
+      col: 8,
     },
   ];
 
@@ -248,57 +281,40 @@ export default function EmergencyManagerPage() {
 
   return (
     <BaseView>
-      <div className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-600/10 text-red-600">
-              <AlertTriangle className="size-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold">Phát khẩn cấp</h1>
-              <p className="text-sm text-muted-foreground">
-                Gửi thông báo khẩn cấp xuống thiết bị ngay lập tức
-              </p>
-            </div>
-          </div>
-          <Button onClick={openCreate} className="bg-red-600 hover:bg-red-700 text-white gap-2">
-            <PlusCircle className="size-4" />
-            Tạo phát khẩn cấp
-          </Button>
-        </div>
+      <FilterCustom
+        fields={filterFields}
+        filters={filter}
+        onFiltersChange={handleFiltersChange}
+        onSearch={() => handleSearch(false)}
+        onClear={() => handleSearch(true)}
+      />
 
-        <FilterCustom
-          fields={filterFields}
-          filters={filter}
-          onFiltersChange={handleFiltersChange}
-          onSearch={() => handleSearch(false)}
-          onClear={() => handleSearch(true)}
-        />
-
-        <TableCustom<EmergencyBroadcastDto>
-          data={data || []}
-          columns={columns}
-          loading={isLoading || isToggling || isDeleting}
-          stripedRows={true}
-          showGridlines={true}
-          scrollable={true}
-          emptyText="Chưa có thông báo khẩn cấp nào"
-          pagination={{
-            current: Math.floor(pagination.skip / pagination.take) + 1,
-            pageSize: pagination.take,
-            total: total || 0,
-            showTotal: true,
-          }}
-          onPageChange={handlePageChange}
-          rowActions={rowActions}
-          toolbar={{
-            show: true,
-            align: "between",
-            showRefreshButton: true,
-            onRefresh: refetch,
-          }}
-        />
-      </div>
+      <TableCustom<EmergencyBroadcastDto>
+        data={data || []}
+        columns={columns}
+        loading={isLoading || isToggling || isDeleting}
+        stripedRows={true}
+        showGridlines={true}
+        scrollable={true}
+        emptyText="Chưa có thông báo khẩn cấp nào"
+        pagination={{
+          current: Math.floor(pagination.skip / pagination.take) + 1,
+          pageSize: pagination.take,
+          total: total || 0,
+          showTotal: true,
+        }}
+        onPageChange={handlePageChange}
+        rowActions={rowActions}
+        toolbar={{
+          show: true,
+          align: "between",
+          leftContent: (
+            <RowActions actions={[CommonActions.create(openCreate)]} justify="start" gap="medium" />
+          ),
+          showRefreshButton: true,
+          onRefresh: refetch,
+        }}
+      />
 
       <AddEmergencySheet
         open={sheetOpen}

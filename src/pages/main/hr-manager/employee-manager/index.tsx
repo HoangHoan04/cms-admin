@@ -168,10 +168,7 @@ export default function EmployeeManagerPage() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await rootApiService.post<any>(
-        API_ENDPOINTS.EMPLOYEE.IMPORT_EXCEL,
-        formData
-      );
+      const res = await rootApiService.post<any>(API_ENDPOINTS.EMPLOYEE.IMPORT_EXCEL, formData);
 
       showToast({
         type: "success",
@@ -319,7 +316,7 @@ export default function EmployeeManagerPage() {
       label: "Trạng thái hoạt động",
       type: "select",
       placeholder: "Chọn trạng thái",
-      options: Object.values(enumData.STATUS_FILTER || {}).map((item) => ({
+      options: Object.values(enumData.STATUS_ISDELETED_FILTER || {}).map((item) => ({
         label: item.name,
         value: item.value,
       })),
@@ -370,8 +367,8 @@ export default function EmployeeManagerPage() {
           severity={rowData.isDeleted ? "danger" : "success"}
           value={
             rowData.isDeleted
-              ? enumData.STATUS_FILTER.INACTIVE.name
-              : enumData.STATUS_FILTER.ACTIVE.name
+              ? enumData.STATUS_ISDELETED_FILTER.INACTIVE.name
+              : enumData.STATUS_ISDELETED_FILTER.ACTIVE.name
           }
         />
       ),

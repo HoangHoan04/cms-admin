@@ -14,9 +14,8 @@ import {
   useUpdateEmergencyBroadcast,
 } from "@/hooks/emergency-broadcast";
 import { useSelectBoxMedia } from "@/hooks/media";
-import dayjs from "dayjs";
 import { TriangleAlert } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export default function AddEmergencySheet({
   open,
@@ -38,23 +37,26 @@ export default function AddEmergencySheet({
     (initData?.targetType as PlaylistTargetType) || "DEVICE",
   );
 
+  useEffect(() => {
+    if (open) {
+      setTargetType((initData?.targetType as PlaylistTargetType) || "DEVICE");
+    }
+  }, [open, initData]);
+
   const { data: mediaList, isLoading: loadingMedia } = useSelectBoxMedia();
-
   const { data: deviceList, isLoading: loadingDevices } = useSelectBoxDevice();
-
   const { data: branchList, isLoading: loadingBranches } = useSelectBoxBranch();
-
   const { data: groupList, isLoading: loadingGroups } = useSelectBoxDeviceGroup();
 
   const targetRefOptions = useMemo(() => {
-    if (targetType === "DEVICE") {
+    if (targetType === enumData.PLAYLIST_TARGET_TYPE.DEVICE.code) {
       return (deviceList || []).map((d: any) => ({
         id: d.id,
         name: d.name,
         value: d.id,
       }));
     }
-    if (targetType === "BRANCH") {
+    if (targetType === enumData.PLAYLIST_TARGET_TYPE.BRANCH.code) {
       return (branchList || []).map((b: any) => ({
         id: b.id,
         name: b.name,
@@ -69,26 +71,14 @@ export default function AddEmergencySheet({
   }, [targetType, deviceList, branchList, groupList]);
 
   const initialValues = useMemo(() => {
-    if (!initData) {
-      return {
-        targetType: "DEVICE",
-        isActive: true,
-      };
-    }
+    if (!initData) return undefined;
     return {
-      mediaId: initData.mediaId,
-      targetType: initData.targetType,
-      targetRefId: initData.deviceId || initData.branchId || initData.deviceGroupId || "",
-      message: initData.message || "",
-      startsAt: dayjs(initData.startsAt).format("YYYY-MM-DDTHH:mm"),
-      expiresAt: dayjs(initData.expiresAt).format("YYYY-MM-DDTHH:mm"),
-      isActive: initData.isActive,
+      ...initData,
+      targetRefId: initData.deviceId || initData.branchId || initData.deviceGroupId,
     };
   }, [initData]);
 
   const formFields = useMemo((): FormField[] => {
-    const isLoadingRef = loadingDevices || loadingBranches || loadingGroups;
-
     return [
       {
         name: "mediaId",
@@ -103,60 +93,68 @@ export default function AddEmergencySheet({
           value: m.id,
         })),
         placeholder: "Chọn file media hiển thị trong tình huống khẩn cấp",
-        gridColumn: "span 2",
+        col: 24,
       },
       {
         name: "targetType",
         label: "Phạm vi áp dụng",
         type: "select",
         required: true,
+        defaultValue: enumData.PLAYLIST_TARGET_TYPE.DEVICE.code,
         options: Object.values(enumData.PLAYLIST_TARGET_TYPE).map((t) => ({
           id: t.code,
           name: t.name,
           value: t.code,
         })),
-        onChange: (val: string) => setTargetType(val as PlaylistTargetType),
+        onChange: (val: string, form?: any) => {
+          setTargetType(val as PlaylistTargetType);
+          form?.setFieldsValue?.({ targetRefId: undefined });
+        },
+        col: 24,
       },
       {
         name: "targetRefId",
         label:
-          targetType === "DEVICE"
+          targetType === enumData.PLAYLIST_TARGET_TYPE.DEVICE.code
             ? "Chọn thiết bị"
-            : targetType === "BRANCH"
+            : targetType === enumData.PLAYLIST_TARGET_TYPE.BRANCH.code
               ? "Chọn chi nhánh"
               : "Chọn nhóm thiết bị",
         type: "select",
         required: true,
         showSearch: true,
-        loading: isLoadingRef,
+        loading: loadingDevices || loadingBranches || loadingGroups,
         options: targetRefOptions,
         placeholder: "Chọn đối tượng nhận thông báo khẩn cấp",
+        col: 24,
       },
       {
         name: "startsAt",
         label: "Thời điểm bắt đầu",
         type: "dateTimePicker",
         required: true,
-        gridColumn: "span 2",
+        col: 24,
       },
       {
         name: "expiresAt",
         label: "Thời điểm kết thúc",
         type: "dateTimePicker",
         required: true,
-        gridColumn: "span 2",
+        col: 24,
       },
       {
         name: "message",
         label: "Nội dung cảnh báo chạy chữ (tùy chọn)",
         type: "textarea",
-        placeholder: "Ví dụ: CHÁY RỪNG — DI TẢN KHẨN CẤP. Liên hệ 114 để biết thêm thông tin.",
-        gridColumn: "span 2",
+        placeholder: "Nhập vào nội dung cảnh báo chữ chạy",
+        col: 24,
       },
       {
         name: "isActive",
         label: "Kích hoạt ngay sau khi tạo",
         type: "switch",
+        defaultValue: true,
+        col: 24,
       },
     ];
   }, [
@@ -170,44 +168,15 @@ export default function AddEmergencySheet({
   ]);
 
   const handleSubmit = async (values: Record<string, any>) => {
-    const targetRefId = values.targetRefId as string;
-    const deviceId =
-      targetType === enumData.PLAYLIST_TARGET_TYPE.DEVICE.code ? targetRefId : undefined;
-    const branchId =
-      targetType === enumData.PLAYLIST_TARGET_TYPE.BRANCH.code ? targetRefId : undefined;
-    const deviceGroupId =
-      targetType === enumData.PLAYLIST_TARGET_TYPE.DEVICE_GROUP.code ? targetRefId : undefined;
-
-    const startsAt = values.startsAt ? dayjs(values.startsAt).toISOString() : undefined;
-    const expiresAt = values.expiresAt ? dayjs(values.expiresAt).toISOString() : undefined;
-
     if (isEdit && initData) {
-      const payload: UpdateEmergencyBroadcastDto = {
+      await onUpdate({
         id: initData.id,
-        mediaId: values.mediaId,
-        targetType: values.targetType,
-        deviceId,
-        branchId,
-        deviceGroupId,
-        message: values.message || undefined,
-        startsAt,
-        expiresAt,
-        isActive: values.isActive,
-      };
-      await onUpdate(payload);
+        ...values,
+      } as UpdateEmergencyBroadcastDto);
     } else {
-      const payload: CreateEmergencyBroadcastDto = {
-        mediaId: values.mediaId,
-        targetType: values.targetType,
-        deviceId,
-        branchId,
-        deviceGroupId,
-        message: values.message || undefined,
-        startsAt,
-        expiresAt,
-        isActive: values.isActive ?? true,
-      };
-      await onCreate(payload);
+      await onCreate({
+        ...values,
+      } as CreateEmergencyBroadcastDto);
     }
 
     onSuccess?.();
@@ -241,7 +210,6 @@ export default function AddEmergencySheet({
             submitText={isEdit ? "Lưu thay đổi" : "Tạo & Phát khẩn cấp"}
             cancelText="Hủy"
             gap="20px"
-            gridColumns={2}
           />
         </div>
       </SheetContent>

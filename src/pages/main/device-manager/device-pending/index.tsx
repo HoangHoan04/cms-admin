@@ -1,3 +1,4 @@
+import { enumData } from "@/common/enums";
 import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
 import { ActionConfirm } from "@/components/layout/ActionConfirm";
 import BaseView from "@/components/layout/BaseView";
@@ -10,7 +11,7 @@ import { Check, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
 const initFilter: FilterDeviceDto = {
-  status: "PENDING_ACTIVATION",
+  status: enumData.DEVICE_STATUS.PENDING_ACTIVATION.code,
   isDeleted: false,
 };
 

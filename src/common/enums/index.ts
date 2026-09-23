@@ -2,24 +2,63 @@ import { Globe, Image, Music, Video } from "lucide-react";
 
 export const enumData = {
   PAGE: {
-    PAGEINDEX: 1,
-    PAGESIZE: 10,
-    PAGESIZE_MAX: 1000000,
+    PAGE_INDEX: 1,
+    PAGE_SIZE: 10,
+    PAGE_SIZE_MAX: 1000000,
     LST_PAGESIZE: [10, 20, 50, 100],
     TOTAL: 0,
   },
   maxSizeUpload: 200 * 1024 * 1024,
 
-  STATUS_FILTER: {
-    ACTIVE: { code: "ACTIVE", name: "Đang hoạt động", value: false },
-    INACTIVE: { code: "INACTIVE", name: "Ngưng hoạt động", value: true },
-    ALL: { code: "ALL", name: "Tất cả", value: null },
+  STATUS_ISDELETED_FILTER: {
+    ACTIVE: {
+      code: "ACTIVE",
+      name: "Đang hoạt động",
+      value: false,
+    },
+    INACTIVE: {
+      code: "INACTIVE",
+      name: "Ngưng hoạt động",
+      value: true,
+    },
+    ALL: {
+      code: "ALL",
+      name: "Tất cả",
+      value: null,
+    },
+  },
+
+  STATUS_ISACTIVE_FILTER: {
+    ACTIVE: {
+      code: "ACTIVE",
+      name: "Đang hoạt động",
+      value: true,
+    },
+    INACTIVE: {
+      code: "INACTIVE",
+      name: "Ngưng hoạt động",
+      value: false,
+    },
+    ALL: {
+      code: "ALL",
+      name: "Tất cả",
+      value: null,
+    },
   },
 
   GENDER: {
-    MALE: { code: "MALE", name: "Nam" },
-    FEMALE: { code: "FEMALE", name: "Nữ" },
-    OTHER: { code: "OTHER", name: "Khác" },
+    MALE: {
+      code: "MALE",
+      name: "Nam",
+    },
+    FEMALE: {
+      code: "FEMALE",
+      name: "Nữ",
+    },
+    OTHER: {
+      code: "OTHER",
+      name: "Khác",
+    },
   },
 
   ACTION_TYPE: {
@@ -208,14 +247,26 @@ export const enumData = {
   },
 
   PLAYLIST_TARGET_TYPE: {
-    DEVICE: { code: "DEVICE", name: "Thiết bị", color: "#1976D2" },
-    BRANCH: { code: "BRANCH", name: "Chi nhánh", color: "#4CAF50" },
+    DEVICE: {
+      code: "DEVICE",
+      name: "Thiết bị",
+      color: "#1976D2",
+    },
+    BRANCH: {
+      code: "BRANCH",
+      name: "Chi nhánh",
+      color: "#4CAF50",
+    },
     DEVICE_GROUP: {
       code: "DEVICE_GROUP",
       name: "Nhóm thiết bị",
       color: "#FF9800",
     },
-    ALL: { code: "ALL", name: "Tất cả", color: "#9E9E9E" },
+    ALL: {
+      code: "ALL",
+      name: "Tất cả",
+      color: "#9E9E9E",
+    },
   },
 
   DAYS_OF_WEEK: [
@@ -229,11 +280,26 @@ export const enumData = {
   ],
 
   RECURRENCE_TYPE: {
-    NONE: { code: "NONE", name: "Không lặp" },
-    DAILY: { code: "DAILY", name: "Hàng ngày" },
-    WEEKLY: { code: "WEEKLY", name: "Hàng tuần" },
-    MONTHLY: { code: "MONTHLY", name: "Hàng tháng" },
-    ALWAYS: { code: "ALWAYS", name: "Luôn luôn" },
+    NONE: {
+      code: "NONE",
+      name: "Không lặp",
+    },
+    DAILY: {
+      code: "DAILY",
+      name: "Hàng ngày",
+    },
+    WEEKLY: {
+      code: "WEEKLY",
+      name: "Hàng tuần",
+    },
+    MONTHLY: {
+      code: "MONTHLY",
+      name: "Hàng tháng",
+    },
+    ALWAYS: {
+      code: "ALWAYS",
+      name: "Luôn luôn",
+    },
   },
 
   PLAYLIST_STATUS: {

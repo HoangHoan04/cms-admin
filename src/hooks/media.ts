@@ -1,6 +1,7 @@
 import type {
   CreateMediaDto,
   FilterMediaDto,
+  ImportYoutubeDto,
   MediaDto,
   MediaSelectDto,
   PageResponse,
@@ -8,6 +9,7 @@ import type {
   SuccessResponse,
   ToggleMediaStatusDto,
   UpdateMediaDto,
+  YoutubeVideoInfoDto,
 } from "@/dto";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 
@@ -160,4 +162,65 @@ export const useSelectBoxMedia = () => {
     refetch,
     error,
   };
+};
+
+export const useImportYoutube = () => {
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+
+  const { mutateAsync: onImportYoutube, isPending: isLoading } = useMutation({
+    mutationFn: (data: ImportYoutubeDto) =>
+      rootApiService.post(
+        API_ENDPOINTS.MEDIA.IMPORT_YOUTUBE,
+        data,
+        undefined,
+        5 * 60_000, // 5 minutes timeout for downloading and uploading heavy video
+      ) as Promise<SuccessResponse<MediaDto>>,
+
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({
+        queryKey: [API_ENDPOINTS.MEDIA.PAGINATION],
+      });
+      showToast({
+        type: "success",
+        message: res.message || "Tải video từ YouTube thành công",
+        title: "Thành công",
+        timeout: 3000,
+      });
+    },
+    onError: (error: Error) => {
+      showToast({
+        type: "error",
+        message: error?.message || "Lỗi khi tải video từ YouTube",
+        title: "Lỗi",
+        timeout: 4000,
+      });
+    },
+  });
+
+  return { onImportYoutube, isLoading };
+};
+
+export const useGetYoutubeInfo = () => {
+  const { showToast } = useToast();
+
+  const { mutateAsync: onGetYoutubeInfo, isPending: isLoading } = useMutation({
+    mutationFn: (url: string) =>
+      rootApiService.post(
+        API_ENDPOINTS.MEDIA.YOUTUBE_INFO,
+        { url },
+        undefined,
+        60_000, // 60s timeout
+      ) as Promise<SuccessResponse<YoutubeVideoInfoDto>>,
+    onError: (error: Error) => {
+      showToast({
+        type: "error",
+        message: error?.message || "Không thể lấy thông tin video YouTube",
+        title: "Lỗi",
+        timeout: 3000,
+      });
+    },
+  });
+
+  return { onGetYoutubeInfo, isLoading };
 };

@@ -163,7 +163,7 @@ function TableCustom<T extends Record<string, any>>({
   style,
   tableStyle,
 }: DataTableProps<T>) {
-  const [rows, setRows] = useState(pagination?.pageSize || enumData.PAGE.PAGESIZE);
+  const [rows, setRows] = useState(pagination?.pageSize || enumData.PAGE.PAGE_SIZE);
 
   const [density, setDensity] = useState<"small" | "normal" | "large">(size);
   const [draggedField, setDraggedField] = useState<string | null>(null);

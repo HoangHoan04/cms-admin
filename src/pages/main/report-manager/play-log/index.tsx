@@ -1,4 +1,5 @@
-import { formatDateTime } from "@/common/helpers";
+import { enumData, type DeviceStatus } from "@/common/enums";
+import { formatDateTime, formatTotalDuration } from "@/common/helpers";
 import BaseView from "@/components/layout/BaseView";
 import type { FilterField } from "@/components/layout/FilterCustom";
 import FilterCustom from "@/components/layout/FilterCustom";
@@ -37,33 +38,6 @@ import {
   YAxis,
 } from "recharts";
 
-const EPopStatus: Record<
-  string,
-  {
-    label: string;
-    variant: "default" | "secondary" | "destructive" | "outline";
-  }
-> = {
-  SUCCESS: { label: "Thành công", variant: "default" },
-  INTERRUPTED: { label: "Bị gián đoạn", variant: "secondary" },
-  SKIPPED: { label: "Bị bỏ qua", variant: "destructive" },
-};
-
-function formatDuration(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  return `${h}h ${m}m`;
-}
-
-function formatTotalDuration(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (h === 0) return `${m}m`;
-  return `${h}h ${m}m`;
-}
-
 function getEfficiency(durationServed: number, mediaDuration?: number): number {
   if (!mediaDuration || mediaDuration === 0) return 100;
   return Math.min(100, Math.round((durationServed / mediaDuration) * 100));
@@ -94,8 +68,6 @@ function EfficiencyBar({ value }: { value: number }) {
   );
 }
 
-const PAGE_SIZE = 10;
-
 function getDefaultDates() {
   const now = new Date();
   const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -114,36 +86,30 @@ export default function PlayLogManagerPage() {
   });
 
   const [appliedFilter, setAppliedFilter] = useState<ProofOfPlayFilterDto>({
-    fromDate: defaults.from,
-    toDate: defaults.to,
+    filterDateRange: {
+      fromDate: defaults.from,
+      toDate: defaults.to,
+    },
   });
 
   const [page, setPage] = useState(0);
-
   const { data: deviceOptions } = useSelectBoxDevice();
 
   const filterFields = useMemo<FilterField[]>(
     () => [
       {
-        key: "fromDate",
+        key: "filterDateRange",
         label: "Từ ngày",
-        type: "date",
-        placeholder: "Chọn ngày bắt đầu",
-        col: 6,
-      },
-      {
-        key: "toDate",
-        label: "Đến ngày",
-        type: "date",
-        placeholder: "Chọn ngày kết thúc",
-        col: 6,
+        type: "dateRange",
+        placeholder: "Chọn khoảng ngày bắt đầu",
+        col: 8,
       },
       {
         key: "deviceId",
         label: "Thiết bị",
         type: "select",
         placeholder: "Tất cả thiết bị",
-        col: 6,
+        col: 8,
         options: [
           { label: "Tất cả thiết bị", value: "" },
           ...(deviceOptions ?? []).map((d) => ({
@@ -157,13 +123,11 @@ export default function PlayLogManagerPage() {
         label: "Trạng thái",
         type: "select",
         placeholder: "Tất cả",
-        col: 6,
-        options: [
-          { label: "Tất cả", value: "" },
-          { label: "Thành công", value: "SUCCESS" },
-          { label: "Bị gián đoạn", value: "INTERRUPTED" },
-          { label: "Bị bỏ qua", value: "SKIPPED" },
-        ],
+        col: 8,
+        options: Object.values(enumData.DEVICE_STATUS).map((s) => ({
+          label: s.name,
+          value: s.code,
+        })),
       },
     ],
     [deviceOptions],
@@ -171,8 +135,12 @@ export default function PlayLogManagerPage() {
 
   function handleSearch() {
     const f: ProofOfPlayFilterDto = {};
-    if (filters.fromDate) f.fromDate = filters.fromDate;
-    if (filters.toDate) f.toDate = filters.toDate;
+    if (filters.filterDateRange) {
+      f.filterDateRange = {
+        fromDate: filters.filterDateRange.fromDate,
+        toDate: filters.filterDateRange.toDate,
+      };
+    }
     if (filters.deviceId) f.deviceId = filters.deviceId;
     if (filters.status) f.status = filters.status;
     setAppliedFilter(f);
@@ -180,13 +148,26 @@ export default function PlayLogManagerPage() {
   }
 
   function handleClear() {
-    setFilters({ fromDate: defaults.from, toDate: defaults.to });
-    setAppliedFilter({ fromDate: defaults.from, toDate: defaults.to });
+    setFilters({
+      filterDateRange: null,
+      deviceId: null,
+      status: null,
+    });
+    setAppliedFilter({
+      filterDateRange: {
+        fromDate: defaults.from,
+        toDate: defaults.to,
+      },
+    });
     setPage(0);
   }
 
   const paginationParams = useMemo<PaginationDto<ProofOfPlayFilterDto>>(
-    () => ({ skip: page * PAGE_SIZE, take: PAGE_SIZE, where: appliedFilter }),
+    () => ({
+      skip: page * enumData.PAGE.PAGE_SIZE,
+      take: enumData.PAGE.PAGE_SIZE,
+      where: appliedFilter,
+    }),
     [appliedFilter, page],
   );
 
@@ -194,7 +175,7 @@ export default function PlayLogManagerPage() {
   const { data: kpi } = useProofOfPlayKpiStats(appliedFilter);
   const { data: trend } = useProofOfPlayDailyTrend(appliedFilter);
 
-  const totalPages = Math.ceil(total / PAGE_SIZE);
+  const totalPages = Math.ceil(total / enumData.PAGE.PAGE_SIZE);
 
   const chartData = useMemo(
     () => trend.map((d) => ({ date: d.date.slice(5), "Lượt phát": d.count })),
@@ -374,15 +355,14 @@ export default function PlayLogManagerPage() {
                   ) : (
                     records.map((row, idx) => {
                       const efficiency = getEfficiency(row.durationServed, row.media?.duration);
-                      const statusInfo = EPopStatus[row.status] ?? {
-                        label: row.status,
-                        variant: "outline" as const,
-                      };
+                      const statusInfo =
+                        enumData.DEVICE_STATUS[row.status as DeviceStatus] ??
+                        enumData.DEVICE_STATUS.ALL;
 
                       return (
                         <tr key={row.id} className="border-b hover:bg-muted/30 transition-colors">
                           <td className="px-4 py-3 text-muted-foreground text-xs">
-                            {page * PAGE_SIZE + idx + 1}
+                            {page * enumData.PAGE.PAGE_SIZE + idx + 1}
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2.5">
@@ -420,17 +400,17 @@ export default function PlayLogManagerPage() {
                             {formatDateTime(row.playedAt)}
                           </td>
                           <td className="px-4 py-3 text-xs font-medium text-foreground">
-                            {formatDuration(row.durationServed)}
+                            {formatTotalDuration(row.durationServed)}
                           </td>
                           <td className="px-4 py-3">
                             <EfficiencyBar value={efficiency} />
                           </td>
                           <td className="px-4 py-3">
                             <Badge
-                              variant={statusInfo.variant}
-                              className="text-xs whitespace-nowrap"
+                              variant="outline"
+                              className={`text-xs whitespace-nowrap ${statusInfo.colorClass}`}
                             >
-                              {statusInfo.label}
+                              {statusInfo.name}
                             </Badge>
                           </td>
                         </tr>
@@ -444,7 +424,8 @@ export default function PlayLogManagerPage() {
             {totalPages > 1 && (
               <div className="flex items-center justify-between px-4 py-3 border-t bg-muted/20">
                 <span className="text-xs text-muted-foreground">
-                  Hiển thị {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, total)} của{" "}
+                  Hiển thị {page * enumData.PAGE.PAGE_SIZE + 1}–
+                  {Math.min((page + 1) * enumData.PAGE.PAGE_SIZE, total)} của{" "}
                   {total.toLocaleString("vi-VN")} bản ghi
                 </span>
                 <div className="flex items-center gap-1">

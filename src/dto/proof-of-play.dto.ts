@@ -30,8 +30,10 @@ export interface ProofOfPlayFilterDto {
   mediaId?: string;
   playlistId?: string;
   status?: string;
-  fromDate?: string;
-  toDate?: string;
+  filterDateRange?: {
+    fromDate: string;
+    toDate: string;
+  };
 }
 
 export interface ProofOfPlayKpiDto {

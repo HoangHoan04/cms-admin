@@ -72,18 +72,18 @@ export default function TimeSlotManagerPage() {
       label: "Tên khung giờ",
       type: "input",
       placeholder: "Nhập tên khung giờ",
-      col: 8,
+      col: 12,
     },
     {
       key: "isDeleted",
       label: "Trạng thái",
       type: "select",
       placeholder: "Chọn trạng thái",
-      options: Object.values(enumData.STATUS_FILTER).map((item) => ({
+      options: Object.values(enumData.STATUS_ISDELETED_FILTER).map((item) => ({
         label: item.name,
         value: item.value,
       })),
-      col: 8,
+      col: 12,
     },
   ];
 
@@ -123,8 +123,8 @@ export default function TimeSlotManagerPage() {
           severity={row.isDeleted ? "danger" : "success"}
           value={
             row.isDeleted
-              ? enumData.STATUS_FILTER.INACTIVE.name
-              : enumData.STATUS_FILTER.ACTIVE.name
+              ? enumData.STATUS_ISDELETED_FILTER.INACTIVE.name
+              : enumData.STATUS_ISDELETED_FILTER.ACTIVE.name
           }
         />
       ),

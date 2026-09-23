@@ -252,28 +252,44 @@ export default function FilterCustom({
     const date = value ? new Date(value) : undefined;
 
     return (
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            disabled={field.disabled}
-            className={cn(
-              "w-full justify-start text-left font-normal h-9 px-2.5",
-              !date && "text-muted-foreground",
-            )}
+      <div className="relative w-full">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              disabled={field.disabled}
+              className={cn(
+                "w-full justify-start text-left font-normal h-9 px-2.5 pr-8",
+                !date && "text-muted-foreground",
+              )}
+            >
+              <CalendarIcon className="mr-2 size-4 shrink-0" />
+              <span className="truncate">
+                {date ? format(date, "yyyy-MM-dd") : field.placeholder || "Chọn ngày"}
+              </span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={(d) => handleFilterChange(field.key, d ? format(d, "yyyy-MM-dd") : null)}
+            />
+          </PopoverContent>
+        </Popover>
+        {date && !field.disabled && (
+          <button
+            type="button"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleFilterChange(field.key, null);
+            }}
           >
-            <CalendarIcon className="mr-2 size-4" />
-            {date ? format(date, "yyyy-MM-dd") : field.placeholder || "Chọn ngày"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="single"
-            selected={date}
-            onSelect={(d) => handleFilterChange(field.key, d ? format(d, "yyyy-MM-dd") : null)}
-          />
-        </PopoverContent>
-      </Popover>
+            <XCircle className="size-4" />
+          </button>
+        )}
+      </div>
     );
   };
 
@@ -283,38 +299,54 @@ export default function FilterCustom({
     const to = value?.[1] ? new Date(value[1]) : undefined;
 
     return (
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            disabled={field.disabled}
-            className={cn(
-              "w-full justify-start text-left font-normal h-9 px-2.5",
-              !from && !to && "text-muted-foreground",
-            )}
+      <div className="relative w-full">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              disabled={field.disabled}
+              className={cn(
+                "w-full justify-start text-left font-normal h-9 px-2.5 pr-8",
+                !from && !to && "text-muted-foreground",
+              )}
+            >
+              <CalendarIcon className="mr-2 size-4 shrink-0" />
+              <span className="truncate">
+                {from && to
+                  ? `${format(from, "dd/MM/yyyy")} - ${format(to, "dd/MM/yyyy")}`
+                  : field.placeholder || "Chọn khoảng ngày"}
+              </span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="range"
+              selected={{ from, to }}
+              onSelect={(range) =>
+                handleFilterChange(
+                  field.key,
+                  range?.from && range?.to
+                    ? [format(range.from, "yyyy-MM-dd"), format(range.to, "yyyy-MM-dd")]
+                    : null,
+                )
+              }
+              numberOfMonths={2}
+            />
+          </PopoverContent>
+        </Popover>
+        {from && to && !field.disabled && (
+          <button
+            type="button"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleFilterChange(field.key, null);
+            }}
           >
-            <CalendarIcon className="mr-2 size-4" />
-            {from && to
-              ? `${format(from, "dd/MM")} - ${format(to, "dd/MM")}`
-              : field.placeholder || "Chọn khoảng ngày"}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="range"
-            selected={{ from, to }}
-            onSelect={(range) =>
-              handleFilterChange(
-                field.key,
-                range?.from && range?.to
-                  ? [format(range.from, "yyyy-MM-dd"), format(range.to, "yyyy-MM-dd")]
-                  : null,
-              )
-            }
-            numberOfMonths={2}
-          />
-        </PopoverContent>
-      </Popover>
+            <XCircle className="size-4" />
+          </button>
+        )}
+      </div>
     );
   };
 

@@ -36,9 +36,11 @@ export default function AddLayoutPage({
 
   const { data: resolutionList } = useSelectBoxScreenResolution();
 
-  const initOrientation = initData?.orientation || "LANDSCAPE";
-  const initW = (initData as any)?.width || (initOrientation === "LANDSCAPE" ? 1920 : 1080);
-  const initH = (initData as any)?.height || (initOrientation === "LANDSCAPE" ? 1080 : 1920);
+  const initOrientation =
+    initData?.orientation || (enumData.ORIENTATIONS.LANDSCAPE.value as OrientationType);
+  const isLandscape = initOrientation === enumData.ORIENTATIONS.LANDSCAPE.value;
+  const initW = (initData as any)?.width || (isLandscape ? 1920 : 1080);
+  const initH = (initData as any)?.height || (isLandscape ? 1080 : 1920);
   const initResolution =
     getResolutionByValue(`${initW}x${initH}`, resolutionList) ||
     getDefaultResolution(initOrientation, resolutionList);

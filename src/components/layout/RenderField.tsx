@@ -657,11 +657,14 @@ const FieldItem = memo(
               items={selectOptions}
               value={currentItem}
               onValueChange={(item) => onChange(field.name, item ? item.value : undefined)}
-              disabled={field.disabled}
+              disabled={field.disabled || field.loading}
               itemToStringLabel={(item) => item?.label ?? ""}
               isItemEqualToValue={(a, b) => String(a?.value ?? "") === String(b?.value ?? "")}
             >
-              <ComboboxInput placeholder={field.placeholder ?? "Chọn..."} className="h-9" />
+              <ComboboxInput
+                placeholder={field.loading ? "Đang tải dữ liệu..." : (field.placeholder ?? "Chọn...")}
+                className="h-9"
+              />
               <ComboboxContent>
                 <ComboboxEmpty>Không có lựa chọn</ComboboxEmpty>
                 <ComboboxList>
@@ -929,14 +932,20 @@ const FieldItem = memo(
     }
   },
   (prev, next) => {
-    const valueChanged = prev.value !== next.value;
-    const disabledChanged = prev.field.disabled !== next.field.disabled;
-    const allValuesChanged = !isDeepEqual(prev.allValues, next.allValues);
-    const optionsChanged = !isDeepEqual(prev.field.options, next.field.options);
-    const renderChanged = prev.field.render !== next.field.render;
-    return (
-      !valueChanged && !disabledChanged && !allValuesChanged && !optionsChanged && !renderChanged
-    );
+    if (prev.value !== next.value) return false;
+    if (prev.field.label !== next.field.label) return false;
+    if (prev.field.loading !== next.field.loading) return false;
+    if (prev.field.placeholder !== next.field.placeholder) return false;
+    if (prev.field.required !== next.field.required) return false;
+    if (prev.field.disabled !== next.field.disabled) return false;
+    if (prev.field.type !== next.field.type) return false;
+    if (prev.field.defaultValue !== next.field.defaultValue) return false;
+    if (prev.field.buttonLoading !== next.field.buttonLoading) return false;
+    if (prev.field.buttonText !== next.field.buttonText) return false;
+    if (prev.field.render !== next.field.render) return false;
+    if (!isDeepEqual(prev.field.options, next.field.options)) return false;
+    if (!isDeepEqual(prev.allValues, next.allValues)) return false;
+    return true;
   },
 );
 
@@ -976,7 +985,8 @@ function normalizeValues(values: Record<string, any>, fields: FormField[]): Reco
       if (val instanceof Date) {
         result[field.name] = dayjs(val).toISOString();
       } else if (val && typeof val === "string") {
-        continue;
+        const d = dayjs(val);
+        result[field.name] = d.isValid() ? d.toISOString() : val;
       } else if (val == null) {
         result[field.name] = undefined;
       }
@@ -1031,32 +1041,52 @@ function normalizeValues(values: Record<string, any>, fields: FormField[]): Reco
   return result;
 }
 
+function getInitialValuesFromFields(fields: FormField[]): Record<string, any> {
+  const result: Record<string, any> = {};
+  const flat = flattenFields(fields);
+  for (const f of flat) {
+    if (f.defaultValue !== undefined) {
+      result[f.name] = f.defaultValue;
+    }
+  }
+  return result;
+}
+
 function useRenderFormCustom(
   fields: FormField[],
   initialValues: Record<string, any> = {},
   onChangeValue?: (allValues: Record<string, any>) => void,
 ) {
   const [values, setValues] = useState<Record<string, any>>(() => {
+    const defaultFromFields = getInitialValuesFromFields(fields);
     if (initialValues && Object.keys(initialValues).length > 0) {
-      return initialValues;
+      return { ...defaultFromFields, ...initialValues };
     }
-    return {};
+    return defaultFromFields;
   });
   const [errorField, setErrorField] = useState<string | null>(null);
   const fieldRefs = useRef<Record<string, HTMLElement>>({});
   const { showToast } = useToast();
 
   const prevInitialRef = useRef<Record<string, any> | undefined>(undefined);
+  const prevDefaultsRef = useRef<Record<string, any> | undefined>(undefined);
+
   useEffect(() => {
-    if (isDeepEqual(prevInitialRef.current, initialValues)) return;
+    const defaultFromFields = getInitialValuesFromFields(fields);
+    const initialChanged = !isDeepEqual(prevInitialRef.current, initialValues);
+    const defaultsChanged = !isDeepEqual(prevDefaultsRef.current, defaultFromFields);
+
+    if (!initialChanged && !defaultsChanged) return;
+
     prevInitialRef.current = initialValues;
+    prevDefaultsRef.current = defaultFromFields;
 
     if (initialValues && Object.keys(initialValues).length > 0) {
-      setValues(initialValues);
+      setValues((prev) => ({ ...defaultFromFields, ...prev, ...initialValues }));
     } else {
-      setValues({});
+      setValues(defaultFromFields);
     }
-  }, [initialValues]);
+  }, [initialValues, fields]);
 
   useEffect(() => {
     if (errorField && fieldRefs.current[errorField]) {
@@ -1073,6 +1103,16 @@ function useRenderFormCustom(
     }
   }, [errorField]);
 
+  const setValuesExternal = useCallback(
+    (newValues: Record<string, any>) => setValues((prev) => ({ ...prev, ...newValues })),
+    [],
+  );
+
+  const getValues = useCallback(() => {
+    const defaultFromFields = getInitialValuesFromFields(fields);
+    return normalizeValues({ ...defaultFromFields, ...values }, fields);
+  }, [values, fields]);
+
   const handleChange = useCallback(
     (key: string, value: any) => {
       setValues((prev) => {
@@ -1082,22 +1122,28 @@ function useRenderFormCustom(
         }
         return newValues;
       });
+
+      const currentField = flattenFields(fields).find((f) => f.name === key);
+      currentField?.onChange?.(value, {
+        setFieldsValue: setValuesExternal,
+        getFieldsValue: getValues,
+      });
     },
-    [onChangeValue],
+    [fields, onChangeValue, setValuesExternal, getValues],
   );
 
   const handleSetRef = useCallback((name: string, el: HTMLElement | null) => {
     if (el) fieldRefs.current[name] = el;
   }, []);
 
-  const getValues = useCallback(() => normalizeValues({ ...values }, fields), [values, fields]);
-
-  const setValuesExternal = useCallback(
-    (newValues: Record<string, any>) => setValues((prev) => ({ ...prev, ...newValues })),
-    [],
-  );
-
-  const resetFields = useCallback(() => setValues(initialValues), [initialValues]);
+  const resetFields = useCallback(() => {
+    const defaultFromFields = getInitialValuesFromFields(fields);
+    setValues(
+      initialValues && Object.keys(initialValues).length > 0
+        ? { ...defaultFromFields, ...initialValues }
+        : defaultFromFields,
+    );
+  }, [initialValues, fields]);
 
   const validateEmail = (email: string) => {
     return String(email)
@@ -1109,9 +1155,11 @@ function useRenderFormCustom(
 
   const validateFields = useCallback(async () => {
     const allFields = flattenFields(fields);
+    const defaultFromFields = getInitialValuesFromFields(fields);
+    const mergedValues = { ...defaultFromFields, ...values };
 
     for (const field of allFields) {
-      const val = values[field.name];
+      const val = mergedValues[field.name];
 
       if (field.type === "dateRangePicker" || field.type === "timeRangePicker") {
         const range = Array.isArray(val) ? val : [];
@@ -1189,11 +1237,13 @@ function useRenderFormCustom(
 
   const renderField = useCallback(
     (field: FormField) => {
+      const fieldValue =
+        values[field.name] !== undefined ? values[field.name] : field.defaultValue;
       return (
         <FieldItem
           key={field.name}
           field={field}
-          value={values[field.name]}
+          value={fieldValue}
           onChange={handleChange}
           setRef={handleSetRef}
           getValues={getValues}

@@ -6,6 +6,7 @@ export * from "./company.dto";
 export * from "./department.dto";
 export * from "./device-group.dto";
 export * from "./device.dto";
+export * from "./display-availability.dto";
 export * from "./emergency-broadcast.dto";
 export * from "./employee.dto";
 export * from "./layout.dto";
