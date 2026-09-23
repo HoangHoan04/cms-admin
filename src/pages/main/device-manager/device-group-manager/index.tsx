@@ -99,7 +99,7 @@ export default function DeviceGroupManagerPage() {
       label: "Tên nhóm",
       type: "input",
       placeholder: "Nhập tên nhóm thiết bị",
-      col: 6,
+      col: 8,
     },
     {
       key: "branchId",
@@ -111,18 +111,18 @@ export default function DeviceGroupManagerPage() {
         name: item.name,
         value: item.id,
       })),
-      col: 6,
+      col: 8,
     },
     {
       key: "isDeleted",
       label: "Trạng thái hoạt động",
       type: "select",
       placeholder: "Chọn trạng thái",
-      options: Object.values(enumData.STATUS_FILTER || {}).map((item) => ({
+      options: Object.values(enumData.STATUS_ISDELETED_FILTER || {}).map((item) => ({
         label: item.name,
         value: item.value,
       })),
-      col: 6,
+      col: 8,
     },
   ];
 
@@ -157,8 +157,8 @@ export default function DeviceGroupManagerPage() {
           severity={rowData.isDeleted ? "danger" : "success"}
           value={
             rowData.isDeleted
-              ? enumData.STATUS_FILTER.INACTIVE.name
-              : enumData.STATUS_FILTER.ACTIVE.name
+              ? enumData.STATUS_ISDELETED_FILTER.INACTIVE.name
+              : enumData.STATUS_ISDELETED_FILTER.ACTIVE.name
           }
         />
       ),

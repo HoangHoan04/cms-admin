@@ -39,6 +39,7 @@ export default function AddDeviceGroupSheet({
           value: item.id,
         })),
         loading: isBranchLoading,
+        col: 24,
       },
       {
         name: "code",
@@ -47,6 +48,7 @@ export default function AddDeviceGroupSheet({
         required: true,
         placeholder: "Nhập mã nhóm thiết bị",
         maxLength: 100,
+        col: 24,
       },
       {
         name: "name",
@@ -55,6 +57,7 @@ export default function AddDeviceGroupSheet({
         required: true,
         placeholder: "Nhập tên nhóm thiết bị",
         maxLength: 100,
+        col: 24,
       },
       {
         name: "description",
@@ -63,7 +66,7 @@ export default function AddDeviceGroupSheet({
         required: false,
         placeholder: "Nhập mô tả nhóm",
         maxLength: 500,
-        gridColumn: "span 3",
+        col: 24,
       },
     ],
     [branchOptions, isBranchLoading],
@@ -105,7 +108,6 @@ export default function AddDeviceGroupSheet({
             submitText="Lưu"
             cancelText="Hủy"
             gap="20px"
-            gridColumns={2}
           />
         </div>
       </SheetContent>

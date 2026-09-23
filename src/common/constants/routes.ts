@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  Bell,
   Building2,
   Calendar,
   Clock,
@@ -16,14 +15,11 @@ import {
   Monitor,
   Network,
   PlaySquare,
-  Proportions,
   Shield,
   ShieldCheck,
-  SlidersHorizontal,
   UserCog,
   Users,
   UserSquare2,
-  Webhook,
 } from "lucide-react";
 
 export const ROUTES = {
@@ -164,12 +160,6 @@ export const ROUTES = {
           label: "Thư viện Media",
           path: "/content-manager/media-manager",
           icon: Film,
-        },
-        WIDGET_MANAGER: {
-          key: "WIDGET_MANAGER",
-          label: "Widget động",
-          path: "/content-manager/widget-manager",
-          icon: Proportions,
         },
       },
     },
@@ -359,24 +349,6 @@ export const ROUTES = {
           label: "Phiên đăng nhập",
           path: "/system-settings/session-manager",
           icon: LogIn,
-        },
-        GENERAL_SETTINGS: {
-          key: "GENERAL_SETTINGS",
-          label: "Cài đặt chung",
-          path: "/system-settings/general-settings",
-          icon: SlidersHorizontal,
-        },
-        API_SETTINGS: {
-          key: "API_SETTINGS",
-          label: "Cấu hình API",
-          path: "/system-settings/api-settings",
-          icon: Webhook,
-        },
-        NOTIFICATION_SETTINGS: {
-          key: "NOTIFICATION_SETTINGS",
-          label: "Cài đặt thông báo",
-          path: "/system-settings/notification-settings",
-          icon: Bell,
         },
       },
     },

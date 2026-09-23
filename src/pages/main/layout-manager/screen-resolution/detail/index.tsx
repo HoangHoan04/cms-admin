@@ -86,8 +86,8 @@ export default function DetailScreenResolutionSheet({
                           severity={data.isDeleted ? "danger" : "success"}
                           value={
                             data.isDeleted
-                              ? enumData.STATUS_FILTER.INACTIVE.name
-                              : enumData.STATUS_FILTER.ACTIVE.name
+                              ? enumData.STATUS_ISDELETED_FILTER.INACTIVE.name
+                              : enumData.STATUS_ISDELETED_FILTER.ACTIVE.name
                           }
                         />
                       }

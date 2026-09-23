@@ -1,4 +1,4 @@
-import { formatTime, formatToSeconds } from "@/common/helpers/formatHelper";
+import { formatToSeconds } from "@/common/helpers/formatHelper";
 import { type FormField, FormCustom } from "@/components/layout/FormCustom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { TimeSlotDto } from "@/dto/time-slot.dto";
@@ -35,19 +35,14 @@ export default function AddTimeSlotSheet({
         required: true,
         placeholder: "VD: Giờ cao điểm sáng",
         maxLength: 200,
-        gridColumn: "span 2",
+        col: 24,
       },
       {
-        name: "startTime",
-        label: "Giờ bắt đầu",
-        type: "timePicker",
+        name: "timeSlot",
+        label: "Khoảng thời gian bắt đầu",
+        type: "timeRangePicker",
         required: true,
-      },
-      {
-        name: "endTime",
-        label: "Giờ kết thúc",
-        type: "timePicker",
-        required: true,
+        col: 24,
       },
       {
         name: "description",
@@ -55,7 +50,7 @@ export default function AddTimeSlotSheet({
         type: "textarea",
         placeholder: "Mô tả khung giờ phát",
         maxLength: 500,
-        gridColumn: "span 2",
+        col: 24,
       },
     ],
     [],
@@ -65,8 +60,10 @@ export default function AddTimeSlotSheet({
     if (!initData) return undefined;
     return {
       ...initData,
-      startTime: initData.startTime ? formatTime(initData.startTime) : "",
-      endTime: initData.endTime ? formatTime(initData.endTime) : "",
+      timeSlot:
+        initData.startTime && initData.endTime
+          ? { from: initData.startTime, to: initData.endTime }
+          : undefined,
     };
   }, [initData]);
 
@@ -119,7 +116,6 @@ export default function AddTimeSlotSheet({
             submitText="Lưu"
             cancelText="Hủy"
             gap="20px"
-            gridColumns={2}
           />
         </div>
       </SheetContent>

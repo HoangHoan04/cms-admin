@@ -106,6 +106,7 @@ export interface CreatePlaylistTargetDto {
   playlistId: string;
   timeSlotId?: string;
   targetType: PlaylistTargetType;
+  targetRefId?: string;
   deviceId?: string;
   branchId?: string;
   deviceGroupId?: string;
@@ -113,7 +114,7 @@ export interface CreatePlaylistTargetDto {
   endDate: string;
   recurrenceType?: string;
   recurrenceInterval?: number;
-  recurrenceDaysOfWeek?: string;
+  recurrenceDaysOfWeek?: string | string[];
   recurrenceEndDate?: string;
   priority?: number;
   eventName?: string;

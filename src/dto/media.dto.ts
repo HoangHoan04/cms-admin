@@ -32,6 +32,23 @@ export interface FilterMediaDto {
 
 export type PaginationMediaDto = PaginationDto<FilterMediaDto>;
 
+export interface ImportYoutubeDto {
+  youtubeUrl: string;
+  mode?: "video" | "audio";
+  quality?: "720p" | "1080p" | "best";
+  name?: string;
+}
+
+export interface YoutubeVideoInfoDto {
+  id: string;
+  title: string;
+  author: string;
+  durationSeconds: number;
+  durationText: string;
+  thumbnail?: string;
+  youtubeUrl: string;
+}
+
 export interface ToggleMediaStatusDto {
   id: string;
   isDeleted: boolean;

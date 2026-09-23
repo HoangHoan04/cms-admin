@@ -1,5 +1,5 @@
 import { enumData } from "@/common/enums";
-import { formatDuration } from "@/common/helpers/formatHelper";
+import { formatDurationLong } from "@/common/helpers";
 import LoadingScreen from "@/components/common/LoadingScreen";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -212,7 +212,7 @@ export function StepMedia({ onNext, onBack }: { onNext: () => void; onBack: () =
                             <span className="truncate">{m.name}</span>
                             {m.duration != null && (
                               <span className="text-xs text-muted-foreground shrink-0 ml-auto">
-                                {formatDuration(m.duration)}
+                                {formatDurationLong(m.duration)}
                               </span>
                             )}
                           </span>
@@ -304,7 +304,7 @@ export function StepMedia({ onNext, onBack }: { onNext: () => void; onBack: () =
                     {zone?.label || item.zoneId}
                   </span>
                   <span className="text-xs text-muted-foreground w-14 text-right shrink-0">
-                    {formatDuration(item.displayDuration)}
+                    {formatDurationLong(item.displayDuration)}
                   </span>
                   <div className="flex gap-0.5 shrink-0">
                     <Button

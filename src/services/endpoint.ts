@@ -146,6 +146,8 @@ export const API_ENDPOINTS = {
     FIND_BY_ID: "/api/admin/media/find-by-id",
     TOGGLE_STATUS: "/api/admin/media/toggle-status",
     SELECT_BOX: "/api/admin/media/select-box",
+    IMPORT_YOUTUBE: "/api/admin/media/import-youtube",
+    YOUTUBE_INFO: "/api/admin/media/youtube-info",
   },
 
   LAYOUT: {
@@ -208,5 +210,12 @@ export const API_ENDPOINTS = {
     PAGINATION: "/api/admin/proof-of-play/pagination",
     KPI_STATS: "/api/admin/proof-of-play/kpi-stats",
     DAILY_TREND: "/api/admin/proof-of-play/daily-trend",
+  },
+
+  DISPLAY_AVAILABILITY: {
+    PAGINATION: "/api/admin/display-availability/pagination",
+    KPI_STATS: "/api/admin/display-availability/kpi-stats",
+    TREND: "/api/admin/display-availability/trend",
+    DEVICE_TIMELINE: "/api/admin/display-availability/device-timeline",
   },
 };

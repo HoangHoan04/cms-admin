@@ -1,5 +1,6 @@
 import { ROUTES } from "@/common/constants";
 import { enumData } from "@/common/enums";
+import { formatDateTime } from "@/common/helpers";
 import ActionLog from "@/components/layout/ActionLog";
 import BaseView from "@/components/layout/BaseView";
 import { CommonActions } from "@/components/layout/CommonActions";
@@ -19,17 +20,6 @@ import {
 import { useRouter } from "@/routes/hooks";
 import { ArrowLeft, Camera, History, Info, Monitor, RefreshCw, Terminal } from "lucide-react";
 import { useParams } from "react-router-dom";
-
-function fmt(value: unknown, suffix = ""): string {
-  if (value === null || value === undefined || value === "") return "-";
-  if (typeof value === "boolean") return value ? "Có" : "Không";
-  if (value instanceof Date) return value.toLocaleString("vi-VN");
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
-    const d = new Date(value);
-    if (!isNaN(d.getTime())) return d.toLocaleString("vi-VN");
-  }
-  return `${value}${suffix}`;
-}
 
 function InfoItem({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -53,9 +43,9 @@ export default function DeviceDetailPage() {
     data?.status && data.status in enumData.DEVICE_STATUS
       ? enumData.DEVICE_STATUS[data.status as keyof typeof enumData.DEVICE_STATUS]
       : {
-        name: data?.status || "-",
-        color: "#808080",
-      };
+          name: data?.status || "-",
+          color: "#808080",
+        };
 
   const handleScreenshot = async () => {
     if (!data) return;
@@ -171,9 +161,9 @@ export default function DeviceDetailPage() {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 <InfoItem label="Phiên bản" value={data.appVersion} />
-                <InfoItem label="Có được hỗ trợ không" value={fmt(data.isSupported)} />
+                <InfoItem label="Có được hỗ trợ không" value={data.isSupported ? "Có" : "Không"} />
                 <InfoItem label="Lệnh cuối cùng" value={data.lastCommandType} />
-                <InfoItem label="Thời gian lệnh cuối" value={fmt(data.lastCommandAt)} />
+                <InfoItem label="Thời gian lệnh cuối" value={formatDateTime(data.lastCommandAt)} />
               </div>
             </CardContent>
           </Card>
@@ -188,8 +178,8 @@ export default function DeviceDetailPage() {
                 <InfoItem label="Mã thiết bị" value={data.deviceCode} />
                 <InfoItem label="Địa chỉ IP" value={data.ipAddress} />
                 <InfoItem label="Chi nhánh" value={data.branch?.name} />
-                <InfoItem label="Lần cuối đăng nhập" value={fmt(data.lastLoginAt)} />
-                <InfoItem label="Ping gần nhất" value={fmt(data.lastPingAt)} />
+                <InfoItem label="Lần cuối đăng nhập" value={formatDateTime(data.lastLoginAt)} />
+                <InfoItem label="Ping gần nhất" value={formatDateTime(data.lastPingAt)} />
               </div>
             </CardContent>
           </Card>
@@ -206,8 +196,7 @@ export default function DeviceDetailPage() {
                 <InfoItem label="Nhà sản xuất" value={data.manufacturer} />
                 <InfoItem label="Thương hiệu" value={data.brand} />
                 <InfoItem label="Model" value={data.model} />
-
-                <InfoItem label="Ngoài trời?" value={fmt(data.isOutdoor)} />
+                <InfoItem label="Ngoài trời?" value={data.isOutdoor ? "Có" : "Không"} />
                 <InfoItem label="ID tuỳ chỉnh" value={data.customId} />
               </div>
             </CardContent>
@@ -219,8 +208,11 @@ export default function DeviceDetailPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <InfoItem label="Mặc định xen kẽ" value={fmt(data.defaultInterleave)} />
-                <InfoItem label="Cảnh báo qua email" value={fmt(data.emailAlertsEnabled)} />
+                <InfoItem label="Mặc định xen kẽ" value={data.defaultInterleave ? "Có" : "Không"} />
+                <InfoItem
+                  label="Cảnh báo qua email"
+                  value={data.emailAlertsEnabled ? "Có" : "Không"}
+                />
                 <InfoItem
                   label="Cấu hình màn hình"
                   value={data.screenConfig ? JSON.stringify(data.screenConfig) : "-"}
@@ -243,7 +235,9 @@ export default function DeviceDetailPage() {
                   {screenshots.map((ss) => (
                     <div key={ss.id} className="space-y-2">
                       <img src={ss.imageUrl} alt="Screenshot" className="w-full rounded border" />
-                      <p className="text-xs text-muted-foreground">{fmt(ss.createdAt)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDateTime(ss.createdAt)}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -266,7 +260,9 @@ export default function DeviceDetailPage() {
                     >
                       <div>
                         <p className="font-medium">{cmd.commandType}</p>
-                        <p className="text-xs text-muted-foreground">{fmt(cmd.createdAt)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDateTime(cmd.createdAt)}
+                        </p>
                       </div>
                       <StatusTag value={cmd.status} />
                     </div>
@@ -289,10 +285,12 @@ export default function DeviceDetailPage() {
                       key={hb.id}
                       className="grid grid-cols-2 md:grid-cols-4 gap-2 border rounded p-3 text-sm"
                     >
-                      <span>CPU: {fmt(hb.cpuUsage, "%")}</span>
-                      <span>RAM: {fmt(hb.ramUsage, "%")}</span>
-                      <span>Storage: {fmt(hb.storageFreeMb, " MB")}</span>
-                      <span className="text-muted-foreground text-xs">{fmt(hb.createdAt)}</span>
+                      <span>CPU: {hb.cpuUsage} %</span>
+                      <span>RAM: {hb.ramUsage} %</span>
+                      <span>Storage: {hb.storageFreeMb} MB</span>
+                      <span className="text-muted-foreground text-xs">
+                        {formatDateTime(hb.createdAt)}
+                      </span>
                     </div>
                   ))}
                 </div>
