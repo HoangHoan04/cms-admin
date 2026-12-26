@@ -29,7 +29,8 @@ const contentOf = (row: EmergencyBroadcastDto) => row.message || row.media?.name
 export default function EmergencyManagerPage() {
   const confirm = useConfirm();
   const now = useNow();
-  const list = useTableList<FilterEmergencyBroadcastDto>({ isDeleted: false });
+  // Máy chủ đánh dấu isDeleted khi tắt, lọc đi thì lần đã dừng biến mất và không bật lại được
+  const list = useTableList<FilterEmergencyBroadcastDto>({});
   const { data, total, isLoading, error, refetch } = usePaginationEmergencyBroadcast(list.params);
   // Lấy riêng để dải cảnh báo không phụ thuộc bộ lọc và trang đang xem
   const { data: active } = usePaginationEmergencyBroadcast({

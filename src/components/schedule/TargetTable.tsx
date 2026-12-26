@@ -17,7 +17,8 @@ import { slotText } from "./scheduleRows";
 import { targetTypes } from "./targetTypes";
 
 const states: Record<TargetState, { name: string; tone: Tone }> = {
-  playing: { name: "Đang phát", tone: "brand" },
+  // Chỉ biết là đúng giờ, lịch ưu tiên hơn vẫn có thể đang chiếm màn hình
+  playing: { name: "Đang trong giờ", tone: "brand" },
   today: { name: "Phát hôm nay", tone: "ok" },
   upcoming: { name: "Sắp phát", tone: "warn" },
   ended: { name: "Đã kết thúc", tone: "off" },

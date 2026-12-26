@@ -3,8 +3,8 @@ import { API_ENDPOINTS, API_ROUTES } from "@/services";
 import { useUser } from "@/store/authStore";
 import { useToast } from "@/store/toastStore";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
-import { io, Socket } from "socket.io-client";
+import { useEffect } from "react";
+import { io } from "socket.io-client";
 
 interface DeviceCommandAckPayload {
   commandId: string;
@@ -19,7 +19,6 @@ export function useDeviceSocket() {
   const user = useUser();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -30,8 +29,6 @@ export function useDeviceSocket() {
       reconnectionAttempts: 5,
       reconnectionDelay: 2000,
     });
-
-    socketRef.current = socket;
 
     socket.on("device:statusChanged", () => {
       void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.DEVICE.PAGINATION] });
@@ -66,9 +63,6 @@ export function useDeviceSocket() {
 
     return () => {
       socket.disconnect();
-      socketRef.current = null;
     };
   }, [user?.id, queryClient, showToast]);
-
-  return { socket: socketRef.current };
 }

@@ -18,7 +18,9 @@ export default function DetailPlaylistPage() {
   const { id } = useParams();
   const { data: playlist, isLoading } = usePlaylistDetail(id);
   const { data: items = [] } = useListPlaylistItems(id ? { playlistId: id } : null);
-  const targets = useListPlaylistTargets(id);
+  const approved = playlist?.approvalStatus === "APPROVED";
+  // Máy chủ báo lỗi khi hỏi lịch của danh sách phát chưa duyệt
+  const targets = useListPlaylistTargets(approved ? id : undefined);
 
   if (isLoading) return <BaseView isLoading />;
   if (!playlist) {
@@ -59,7 +61,7 @@ export default function DetailPlaylistPage() {
               loading={targets.isLoading}
               error={targets.error}
               emptyAction={
-                playlist.approvalStatus === "APPROVED" && (
+                approved && (
                   <Button asChild>
                     <Link to={playlistPaths.schedule(playlist.id)}>Đặt lịch</Link>
                   </Button>
