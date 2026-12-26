@@ -12,7 +12,7 @@ import FilterCustom, { type FilterField } from "@/components/layout/FilterCustom
 import TableCustom, { type TableColumn } from "@/components/layout/TableCustom";
 import { Button } from "@/components/ui/button";
 import { activeFilterField } from "@/config/status";
-import type { EmployeeDto, FilterEmployeeDto } from "@/dto";
+import type { EmployeeAccountDto, EmployeeDto, FilterEmployeeDto } from "@/dto";
 import { useSelectBoxBranch } from "@/hooks/branch";
 import { useSelectBoxCompany } from "@/hooks/company";
 import { useSelectBoxDepartment } from "@/hooks/department";
@@ -28,6 +28,7 @@ import { Ban, Eye, Pencil, RotateCcw, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { EmployeeHeader, EmployeeInfo } from "./detail/EmployeeInfo";
+import { NewAccountsDialog } from "./NewAccountsDialog";
 
 const routes = ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children;
 const editPath = (id: string) => routes.EDIT_EMPLOYEE.path.replace(":id", id);
@@ -45,6 +46,7 @@ export default function EmployeeManagerPage() {
   const { data: departments } = useSelectBoxDepartment();
   const { onToggleStatus } = useToggleEmployeeStatus();
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [newAccounts, setNewAccounts] = useState<EmployeeAccountDto[]>([]);
 
   const addButton = (
     <Button asChild>
@@ -151,7 +153,11 @@ export default function EmployeeManagerPage() {
             rows={data}
             fileKey="nhan_vien"
             importEndpoint={API_ENDPOINTS.EMPLOYEE.IMPORT_EXCEL}
-            onImported={refetch}
+            onImported={(res) => {
+              const accounts = (res.data as { accounts?: EmployeeAccountDto[] })?.accounts;
+              if (accounts?.length) setNewAccounts(accounts);
+              return refetch();
+            }}
           />
           {addButton}
         </>
@@ -181,6 +187,9 @@ export default function EmployeeManagerPage() {
         ]}
         empty={{ icon: Users, action: addButton }}
       />
+      {newAccounts.length > 0 && (
+        <NewAccountsDialog accounts={newAccounts} onClose={() => setNewAccounts([])} />
+      )}
       {detailId && <EmployeePanel id={detailId} onClose={() => setDetailId(null)} />}
     </BaseView>
   );
