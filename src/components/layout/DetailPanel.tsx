@@ -68,9 +68,7 @@ export default function DetailPanel({
         ) : (
           <>
             {header && <div className="shrink-0 px-5 pt-5 pb-3">{header}</div>}
-            {tabs && current && (
-              <ViewTabs tabs={tabs} active={current.key} onChange={setActive} />
-            )}
+            {tabs && current && <ViewTabs tabs={tabs} active={current.key} onChange={setActive} />}
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-4">
               {current?.content}
               {children}

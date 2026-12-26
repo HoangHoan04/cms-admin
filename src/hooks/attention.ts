@@ -53,7 +53,10 @@ export const useAttention = () => {
         tone: "bad",
         icon: CircleAlert,
         title: `${d.name} báo lỗi`,
-        detail: [d.branch?.name, d.lastPingAt && `nhịp cuối ${formatTimeAgo(d.lastPingAt).toLowerCase()}`]
+        detail: [
+          d.branch?.name,
+          d.lastPingAt && `nhịp cuối ${formatTimeAgo(d.lastPingAt).toLowerCase()}`,
+        ]
           .filter(Boolean)
           .join(", "),
         action: "Xem",
@@ -98,7 +101,7 @@ export const useAttention = () => {
         .map((p) => p.name)
         .join(", "),
       action: "Duyệt",
-      path: `${CAMPAIGN_MANAGER.children.PLAYLIST_MANAGER.path}?status=PENDING_APPROVAL`,
+      path: `${CAMPAIGN_MANAGER.children.PLAYLIST_MANAGER.path}?approvalStatus=PENDING_APPROVAL`,
     });
   }
 

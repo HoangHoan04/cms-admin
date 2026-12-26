@@ -85,7 +85,11 @@ export function SelectBox(props: SingleProps | MultiProps) {
                   !picked.length && "text-muted-foreground",
                 )}
               >
-                {picked[0]?.icon}
+                {picked[0]?.icon && (
+                  <span className="shrink-0 text-muted-foreground [&_svg]:size-4">
+                    {picked[0].icon}
+                  </span>
+                )}
                 <span className="truncate">
                   {picked[0]?.label ?? (loading ? "Đang tải" : (placeholder ?? "Chọn"))}
                 </span>

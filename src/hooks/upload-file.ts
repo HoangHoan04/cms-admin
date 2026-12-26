@@ -87,10 +87,7 @@ export const useUploadFile = () => {
     }
   };
 
-  const uploadS3 = async (
-    file: File,
-    folder?: string,
-  ): Promise<UploadFileResponse | null> => {
+  const uploadS3 = async (file: File, folder?: string): Promise<UploadFileResponse | null> => {
     setIsLoading(true);
     try {
       const formData = new FormData();
@@ -151,14 +148,17 @@ export const useUploadFile = () => {
     setIsLoading(true);
     try {
       const token = tokenCache.getAccessToken();
-      const response = await fetch(`${API_ROUTES.BASE_URL}${API_ENDPOINTS.UPLOAD_FILE.DOWNLOAD_ZIP}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": token ? `Bearer ${token}` : "",
+      const response = await fetch(
+        `${API_ROUTES.BASE_URL}${API_ENDPOINTS.UPLOAD_FILE.DOWNLOAD_ZIP}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: token ? `Bearer ${token}` : "",
+          },
+          body: JSON.stringify(payload),
         },
-        body: JSON.stringify(payload),
-      });
+      );
 
       if (!response.ok) {
         throw new Error(`Download zip failed: ${response.statusText}`);

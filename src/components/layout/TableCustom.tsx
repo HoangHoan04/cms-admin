@@ -188,8 +188,7 @@ export default function TableCustom<T extends { id?: string }>({
       onRefresh={onRefresh}
     />
   );
-  const optionsNode =
-    options && slots?.toolbarEnd ? createPortal(options, slots.toolbarEnd) : null;
+  const optionsNode = options && slots?.toolbarEnd ? createPortal(options, slots.toolbarEnd) : null;
 
   if (!loading && !!error && !data.length) {
     return (
@@ -369,7 +368,9 @@ export default function TableCustom<T extends { id?: string }>({
                               isClosed && "-rotate-90",
                             )}
                           />
-                          {g.tone && <span className={cn("size-2 rounded-full", toneDot[g.tone])} />}
+                          {g.tone && (
+                            <span className={cn("size-2 rounded-full", toneDot[g.tone])} />
+                          )}
                           {g.name}
                           <span className="font-normal text-muted-foreground">{g.rows.length}</span>
                         </button>

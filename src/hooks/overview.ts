@@ -1,3 +1,4 @@
+import type { PlaylistTargetType } from "@/common/enums";
 import type {
   DeviceDto,
   EmergencyBroadcastDto,
@@ -58,9 +59,7 @@ export const useActiveEmergencies = (enabled = true) => {
   const now = query.dataUpdatedAt;
   const data = (query.data?.data ?? []).filter(
     (e) =>
-      e.isActive &&
-      new Date(e.startsAt).getTime() <= now &&
-      new Date(e.expiresAt).getTime() > now,
+      e.isActive && new Date(e.startsAt).getTime() <= now && new Date(e.expiresAt).getTime() > now,
   );
   return { ...query, data };
 };
@@ -73,4 +72,17 @@ export const useAllPlaylistTargets = (enabled = true) => {
     enabled,
   });
   return { ...query, data: query.data?.data ?? [] };
+};
+
+/** Đếm số màn hình thuộc một nơi phát */
+export const useTargetDeviceCount = () => {
+  const { data: devices } = useAllDevices();
+  return (type: PlaylistTargetType, refId?: string) =>
+    devices.filter(
+      (d) =>
+        type === "ALL" ||
+        (type === "BRANCH" && d.branchId === refId) ||
+        (type === "DEVICE_GROUP" && d.groupId === refId) ||
+        (type === "DEVICE" && d.id === refId),
+    ).length;
 };

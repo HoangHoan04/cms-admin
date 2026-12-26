@@ -72,7 +72,7 @@ export function PairDeviceModal({ children }: { children?: React.ReactNode }) {
             Nhập mã pairing 6 chữ số đang hiển thị trên tivi để kết nối thiết bị.
           </DialogDescription>
         </DialogHeader>
-        
+
         <form onSubmit={handleSubmit} className="grid gap-4 py-4">
           <div className="grid gap-2">
             <Label htmlFor="pairing-code">Mã pairing</Label>

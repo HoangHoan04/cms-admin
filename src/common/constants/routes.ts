@@ -125,12 +125,6 @@ export const ROUTES = {
               path: "/campaign-manager/schedule-manager/:playlistId",
               isShow: false,
             },
-            EDIT_SCHEDULE: {
-              key: "EDIT_SCHEDULE",
-              label: "Chỉnh sửa lịch phát",
-              path: "/campaign-manager/schedule-manager/edit/:id",
-              isShow: false,
-            },
           },
         },
 
