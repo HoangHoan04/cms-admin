@@ -1,7 +1,7 @@
 import { enumData } from "@/common/enums";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Field } from "@/components/common/Field";
-import { LayoutMini, layoutRatio } from "@/components/common/LayoutPreview";
+import { LayoutMini, layoutRatio, layoutSizeText } from "@/components/common/LayoutPreview";
 import { Segmented } from "@/components/common/Segmented";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -103,7 +103,6 @@ function LayoutCard({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const size = layout.width && layout.height ? `${layout.width} × ${layout.height}, ` : "";
   return (
     <button
       type="button"
@@ -119,10 +118,7 @@ function LayoutCard({
         <LayoutMini layout={layout} height={layoutRatio(layout) < 1 ? 78 : 70} />
       </span>
       <span className="mt-2.5 block truncate font-semibold">{layout.name}</span>
-      <span className="mt-1 block text-xs text-muted-foreground">
-        {size}
-        {layout.zonesJson?.length ?? 0} vùng
-      </span>
+      <span className="mt-1 block text-xs text-muted-foreground">{layoutSizeText(layout)}</span>
     </button>
   );
 }

@@ -48,6 +48,9 @@ export function SelectBox(props: SingleProps | MultiProps) {
         <PopoverTrigger asChild>
           <button
             id={id}
+            aria-label={
+              picked.length ? `${label}: ${picked.map((o) => o.label).join(", ")}` : label
+            }
             type="button"
             disabled={disabled}
             aria-invalid={invalid}
