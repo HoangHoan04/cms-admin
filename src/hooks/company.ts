@@ -1,23 +1,23 @@
 import type {
-    CompanyDto,
-    CompanySelectDto,
-    CreateCompanyDto,
-    FilterCompanyDto,
-    PageResponse,
-    PaginationDto,
-    SuccessResponse,
-    ToggleCompanyStatusDto,
-    UpdateCompanyDto,
+  CompanyDto,
+  CompanySelectDto,
+  CreateCompanyDto,
+  FilterCompanyDto,
+  PageResponse,
+  PaginationDto,
+  SuccessResponse,
+  ToggleCompanyStatusDto,
+  UpdateCompanyDto,
 } from "@/dto";
 
-import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationCompany = (params: PaginationDto<FilterCompanyDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<CompanyDto>>({
     queryKey: [API_ENDPOINTS.COMPANY.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.COMPANY.PAGINATION, params),
   });
 
@@ -53,7 +53,6 @@ export const useCompanyDetail = (id: string | undefined | null) => {
 export const useCreateCompany = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onCreateCompany, isPending: isLoading } = useMutation({
     mutationFn: (data: CreateCompanyDto) =>
@@ -71,7 +70,6 @@ export const useCreateCompany = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -89,7 +87,6 @@ export const useCreateCompany = () => {
 export const useUpdateCompany = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onUpdateCompany, isPending: isLoading } = useMutation({
     mutationFn: (data: UpdateCompanyDto) =>
@@ -107,7 +104,6 @@ export const useUpdateCompany = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({

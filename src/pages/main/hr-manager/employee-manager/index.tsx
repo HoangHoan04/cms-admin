@@ -1,501 +1,250 @@
 import { ROUTES } from "@/common/constants";
-import { enumData } from "@/common/enums";
-import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
-import { ActionConfirm } from "@/components/layout/ActionConfirm";
+import { formatDate } from "@/common/helpers";
+import { ActiveSwitch } from "@/components/common/ActiveSwitch";
+import { toOptions } from "@/components/common/OptionList";
+import { PersonCell } from "@/components/common/PersonAvatar";
+import ActionLog from "@/components/layout/ActionLog";
 import BaseView from "@/components/layout/BaseView";
-import { CommonActions } from "@/components/layout/CommonActions";
-import type { FilterField } from "@/components/layout/FilterCustom";
-import FilterCustom from "@/components/layout/FilterCustom";
-import { RowActions } from "@/components/layout/RowActions";
-import type { RowAction, TableColumn } from "@/components/layout/TableCustom";
-import TableCustom from "@/components/layout/TableCustom";
-import { StatusTag } from "@/components/ui/status-tag";
-import type { PaginationDto } from "@/dto";
-import type { EmployeeDto, FilterEmployeeDto } from "@/dto/employee.dto";
+import { useConfirm } from "@/components/layout/confirm";
+import DetailPanel from "@/components/layout/DetailPanel";
+import ExcelButtons from "@/components/layout/ExcelButtons";
+import FilterCustom, { type FilterField } from "@/components/layout/FilterCustom";
+import TableCustom, { type TableColumn } from "@/components/layout/TableCustom";
+import { Button } from "@/components/ui/button";
+import { activeFilterField } from "@/config/status";
+import type { EmployeeDto, FilterEmployeeDto } from "@/dto";
 import { useSelectBoxBranch } from "@/hooks/branch";
 import { useSelectBoxCompany } from "@/hooks/company";
 import { useSelectBoxDepartment } from "@/hooks/department";
-import { usePaginationEmployee, useToggleEmployeeStatus } from "@/hooks/employee";
-import { API_ENDPOINTS, rootApiService } from "@/services";
-import { excelService } from "@/services/excel.service";
-import { useToast } from "@/store/toastStore";
+import {
+  useEmployeeDetail,
+  usePaginationEmployee,
+  useToggleEmployeeStatus,
+} from "@/hooks/employee";
+import { useTableList } from "@/hooks/table-list";
+import { API_ENDPOINTS } from "@/services";
+import type { ExcelColumn } from "@/services/excel.service";
+import { Ban, Eye, Pencil, RotateCcw, UserPlus, Users } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { EmployeeHeader, EmployeeInfo } from "./detail/EmployeeInfo";
 
-import { useRouter } from "@/routes/hooks";
-import { CirclePause, CirclePlay, Edit, Eye } from "lucide-react";
-import { useRef, useState } from "react";
+const routes = ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children;
+const editPath = (id: string) => routes.EDIT_EMPLOYEE.path.replace(":id", id);
 
-const employeeExcelColumns = (
-  companyOptions: any[] | undefined,
-  branchOptions: any[] | undefined,
-  departmentOptions: any[] | undefined,
-) => [
-  { key: "code", header: "Mã nhân viên", sampleValue: "NV001" },
-  { key: "fullName", header: "Họ tên", sampleValue: "Nguyễn Văn A" },
-  { key: "email", header: "Email", sampleValue: "nguyenvana@company.com" },
-  { key: "phone", header: "Số điện thoại", sampleValue: "0987654321" },
-  { key: "position", header: "Chức vụ", sampleValue: "Nhân viên phần mềm" },
-  {
-    key: "gender",
-    header: "Giới tính",
-    sampleValue: "Nam",
-    exportFormatter: (value: any) => {
-      if (value === "MALE") return "Nam";
-      if (value === "FEMALE") return "Nữ";
-      return "Khác";
-    },
-    importParser: (value: any) => {
-      const v = String(value || "")
-        .trim()
-        .toLowerCase();
-      if (v === "nam") return "MALE";
-      if (v === "nữ") return "FEMALE";
-      return "OTHER";
-    },
-  },
-  {
-    key: "dateOfBirth",
-    header: "Ngày sinh",
-    sampleValue: "1995-05-15",
-    exportFormatter: (value: any) => {
-      return value ? new Date(value).toLocaleDateString("vi-VN") : "";
-    },
-    importParser: (value: any) => {
-      if (value instanceof Date) return value;
-      return value ? new Date(value) : undefined;
-    },
-  },
-  {
-    key: "hireDate",
-    header: "Ngày vào làm",
-    sampleValue: "2020-01-10",
-    exportFormatter: (value: any) => {
-      return value ? new Date(value).toLocaleDateString("vi-VN") : "";
-    },
-    importParser: (value: any) => {
-      if (value instanceof Date) return value;
-      return value ? new Date(value) : undefined;
-    },
-  },
-  {
-    key: "companyCode",
-    header: "Mã công ty",
-    sampleValue: "CT001",
-    exportFormatter: (_value: any, item: any) => {
-      return (
-        item.company?.code ||
-        companyOptions?.find((c) => c.id === item.companyId)?.code ||
-        item.companyId
-      );
-    },
-  },
-  {
-    key: "branchCode",
-    header: "Mã chi nhánh",
-    sampleValue: "CN001",
-    exportFormatter: (_value: any, item: any) => {
-      return (
-        item.branch?.code ||
-        branchOptions?.find((b) => b.id === item.branchId)?.code ||
-        item.branchId ||
-        ""
-      );
-    },
-  },
-  {
-    key: "departmentCode",
-    header: "Mã phòng ban",
-    sampleValue: "PB001",
-    exportFormatter: (_value: any, item: any) => {
-      return (
-        item.department?.code ||
-        departmentOptions?.find((d) => d.id === item.departmentId)?.code ||
-        item.departmentId ||
-        ""
-      );
-    },
-  },
-];
-
-const initFilter: FilterEmployeeDto = {
-  code: "",
-  name: "",
-  isDeleted: undefined,
-};
-
-type ActionType = "deactivate" | "activate";
+const OFF_MESSAGE = "Nhân viên này sẽ không đăng nhập được cho tới khi bật lại.";
+const genderText: Record<string, string> = { MALE: "Nam", FEMALE: "Nữ" };
+const day = (value: unknown) => (value ? formatDate(value as string, "DD/MM/YYYY") : "");
 
 export default function EmployeeManagerPage() {
-  const router = useRouter();
-  const [filter, setFilter] = useState<FilterEmployeeDto>(initFilter);
-  const [pagination, setPagination] = useState<PaginationDto<FilterEmployeeDto>>({
-    skip: 0,
-    take: 10,
-    where: initFilter,
-  });
-  const [selectedRows, setSelectedRows] = useState<EmployeeDto[]>([]);
-  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeDto | null>(null);
-  const [actionType, setActionType] = useState<ActionType | null>(null);
+  const navigate = useNavigate();
+  const list = useTableList<FilterEmployeeDto>({});
+  const { data, total, isLoading, error, refetch } = usePaginationEmployee(list.params);
+  const { data: companies } = useSelectBoxCompany();
+  const { data: branches } = useSelectBoxBranch();
+  const { data: departments } = useSelectBoxDepartment();
+  const { onToggleStatus } = useToggleEmployeeStatus();
+  const [detailId, setDetailId] = useState<string | null>(null);
 
-  const confirmRef = useRef<ActionConfirmRef>(null);
+  const addButton = (
+    <Button asChild>
+      <Link to={routes.ADD_EMPLOYEE.path}>
+        <UserPlus />
+        Thêm nhân viên
+      </Link>
+    </Button>
+  );
 
-  const { onToggleStatus, isLoading: isLoadingIsDeleted } = useToggleEmployeeStatus();
-
-  const { data, isLoading, refetch, total } = usePaginationEmployee(pagination);
-  const { data: companyOptions } = useSelectBoxCompany();
-  const { data: branchOptions } = useSelectBoxBranch();
-  const { data: departmentOptions } = useSelectBoxDepartment();
-  const { showToast } = useToast();
-
-  const handleDownloadTemplate = () => {
-    excelService.downloadTemplate(
-      employeeExcelColumns(companyOptions, branchOptions, departmentOptions),
-      "Mau_nhap_nhan_vien",
-    );
-  };
-
-  const handleImportExcel = async () => {
-    try {
-      const file = await excelService.triggerImportDialog();
-      if (!file) return;
-
-      showToast({
-        type: "info",
-        message: "Đang tải tệp Excel lên hệ thống...",
-        title: "Thông tin",
-        timeout: 2000,
-      });
-
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await rootApiService.post<any>(API_ENDPOINTS.EMPLOYEE.IMPORT_EXCEL, formData);
-
-      showToast({
-        type: "success",
-        message: res.message || "Nhập Excel thành công",
-        title: "Thành công",
-        timeout: 5000,
-      });
-
-      refetch();
-    } catch (error: any) {
-      showToast({
-        type: "error",
-        message: error?.message || "Có lỗi xảy ra trong quá trình nhập Excel",
-        title: "Lỗi",
-        timeout: 5000,
-      });
-    }
-  };
-
-  const handleExportExcel = () => {
-    if (!data || data.length === 0) {
-      showToast({
-        type: "error",
-        message: "Không có dữ liệu để xuất.",
-        title: "Lỗi",
-        timeout: 3000,
-      });
-      return;
-    }
-    excelService.exportToExcel(
-      data,
-      employeeExcelColumns(companyOptions, branchOptions, departmentOptions),
-      "Danh_sach_nhan_vien",
-    );
-  };
-
-  const handleSearch = (isReset?: boolean) => {
-    setPagination((prev) => ({
-      ...prev,
-      skip: 0,
-      where: isReset ? initFilter : { ...prev.where, ...filter },
-    }));
-    if (isReset) setFilter(initFilter);
-  };
-
-  const handleFiltersChange = (newFilters: Record<string, any>) => {
-    setFilter(newFilters as FilterEmployeeDto);
-  };
-
-  const handlePageChange = (page: number, pageSize: number) => {
-    setPagination((prev) => ({
-      ...prev,
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }));
-  };
-
-  const askConfirm = (record: EmployeeDto, type: ActionType) => {
-    setSelectedEmployee(record);
-    setActionType(type);
-    confirmRef.current?.show();
-  };
-
-  const handleConfirm = async () => {
-    if (!selectedEmployee || !actionType) return;
-
-    switch (actionType) {
-      case "deactivate":
-        await onToggleStatus({ id: selectedEmployee.id, isDeleted: true });
-        break;
-      case "activate":
-        await onToggleStatus({ id: selectedEmployee.id, isDeleted: false });
-        break;
-    }
-
-    await refetch();
-    setSelectedEmployee(null);
-    setActionType(null);
-  };
-
-  const handleCreate = () => {
-    router.push(ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children.ADD_EMPLOYEE.path);
-  };
+  const excelColumns: ExcelColumn<EmployeeDto>[] = [
+    { key: "code", header: "Mã nhân viên", sampleValue: "NV001" },
+    { key: "fullName", header: "Họ tên", sampleValue: "Nguyễn Văn A" },
+    { key: "email", header: "Email", sampleValue: "nguyenvana@example.com" },
+    { key: "phone", header: "Số điện thoại", sampleValue: "0900000000" },
+    { key: "position", header: "Chức vụ", sampleValue: "Chuyên viên nội dung" },
+    {
+      key: "gender",
+      header: "Giới tính",
+      sampleValue: "Nam",
+      exportFormatter: (value) => genderText[value] ?? "Khác",
+    },
+    {
+      key: "dateOfBirth",
+      header: "Ngày sinh",
+      sampleValue: "1995-05-15",
+      exportFormatter: day,
+    },
+    { key: "hireDate", header: "Ngày vào làm", sampleValue: "2020-01-10", exportFormatter: day },
+    {
+      key: "companyCode",
+      header: "Mã công ty",
+      sampleValue: "CT001",
+      exportFormatter: (_, row) => companies?.find((c) => c.id === row.companyId)?.code,
+    },
+    {
+      key: "branchCode",
+      header: "Mã chi nhánh",
+      sampleValue: "CN001",
+      exportFormatter: (_, row) => branches?.find((b) => b.id === row.branchId)?.code,
+    },
+    {
+      key: "departmentCode",
+      header: "Mã phòng ban",
+      sampleValue: "PB001",
+      exportFormatter: (_, row) => departments?.find((d) => d.id === row.departmentId)?.code,
+    },
+  ];
 
   const filterFields: FilterField[] = [
-    {
-      key: "code",
-      label: "Mã nhân viên",
-      type: "input",
-      placeholder: "Nhập mã nhân viên",
-      col: 6,
-    },
-    {
-      key: "name",
-      label: "Tên nhân viên",
-      type: "input",
-      placeholder: "Nhập tên nhân viên",
-      col: 6,
-    },
-    {
-      key: "phone",
-      label: "Số điện thoại",
-      type: "input",
-      placeholder: "Nhập số điện thoại",
-      col: 6,
-    },
-    {
-      key: "companyId",
-      label: "Công ty",
-      type: "select",
-      placeholder: "Chọn công ty",
-      options: companyOptions?.map((item) => ({
-        id: item.id,
-        name: item.name,
-        value: item.id,
-      })),
-      col: 6,
-    },
-    {
-      key: "branchId",
-      label: "Chi nhánh",
-      type: "select",
-      placeholder: "Chọn chi nhánh",
-      options: branchOptions?.map((item) => ({
-        id: item.id,
-        name: item.name,
-        value: item.id,
-      })),
-      col: 6,
-    },
-    {
-      key: "departmentId",
-      label: "Phòng ban",
-      type: "select",
-      placeholder: "Chọn phòng ban",
-      options: departmentOptions?.map((item) => ({
-        id: item.id,
-        name: item.name,
-        value: item.id,
-      })),
-      col: 6,
-    },
-    {
-      key: "isDeleted",
-      label: "Trạng thái hoạt động",
-      type: "select",
-      placeholder: "Chọn trạng thái",
-      options: Object.values(enumData.STATUS_ISDELETED_FILTER || {}).map((item) => ({
-        label: item.name,
-        value: item.value,
-      })),
-      col: 6,
-    },
+    { key: "companyId", label: "Công ty", type: "select", options: toOptions(companies) },
+    { key: "branchId", label: "Chi nhánh", type: "select", options: toOptions(branches) },
+    { key: "departmentId", label: "Phòng ban", type: "select", options: toOptions(departments) },
+    { key: "code", label: "Mã", type: "text", placeholder: "Nhập mã nhân viên" },
+    { key: "phone", label: "Số điện thoại", type: "text", placeholder: "Nhập số điện thoại" },
+    activeFilterField,
+    { key: "name", label: "Tên nhân viên", type: "search", placeholder: "Tìm tên nhân viên" },
   ];
 
   const columns: TableColumn<EmployeeDto>[] = [
     {
-      field: "code",
-      header: "Mã nhân viên",
-      width: 150,
-      sortable: true,
-      frozen: true,
-    },
-    {
       field: "fullName",
-      header: "Họ tên",
-      width: 200,
-      sortable: true,
+      header: "Nhân viên",
+      width: 210,
+      body: (row) => <PersonCell name={row.fullName} sub={row.code} />,
+    },
+    { field: "position", header: "Chức vụ", width: 180 },
+    {
+      field: "departmentId",
+      header: "Phòng ban",
+      width: 140,
+      body: (row) => departments?.find((d) => d.id === row.departmentId)?.name ?? "Chưa có",
     },
     {
-      field: "email",
-      header: "Email",
-      width: 200,
-      sortable: true,
+      field: "branchId",
+      header: "Chi nhánh",
+      width: 130,
+      body: (row) => branches?.find((b) => b.id === row.branchId)?.name ?? "Chưa có",
     },
-    {
-      field: "phone",
-      header: "Số điện thoại",
-      width: 150,
-      sortable: true,
-    },
-    {
-      field: "position",
-      header: "Chức vụ",
-      width: 150,
-      sortable: true,
-    },
+    { field: "email", header: "Email", width: 190 },
+    { field: "phone", header: "Số điện thoại", width: 130, hidden: true },
+    { field: "hireDate", header: "Ngày vào làm", width: 120, type: "date", hidden: true },
     {
       field: "isDeleted",
       header: "Hoạt động",
-      width: 150,
-      align: "center",
-      type: "tag",
-      body: (rowData: EmployeeDto) => (
-        <StatusTag
-          severity={rowData.isDeleted ? "danger" : "success"}
-          value={
-            rowData.isDeleted
-              ? enumData.STATUS_ISDELETED_FILTER.INACTIVE.name
-              : enumData.STATUS_ISDELETED_FILTER.ACTIVE.name
-          }
+      width: 100,
+      body: (row) => (
+        <ActiveSwitch
+          active={!row.isDeleted}
+          name={row.fullName}
+          offMessage={OFF_MESSAGE}
+          onToggle={() => onToggleStatus({ id: row.id, isDeleted: !row.isDeleted })}
         />
       ),
     },
   ];
 
-  const rowActions: RowAction<EmployeeDto>[] = [
-    {
-      key: "view",
-      icon: <Eye className="size-3.5" />,
-      tooltip: "Xem chi tiết",
-      severity: "info",
-      onClick: (record) =>
-        router.push(
-          ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children.DETAIL_EMPLOYEE.path.replace(
-            ":id",
-            record.id,
-          ),
-        ),
-    },
-    {
-      key: "edit",
-      icon: <Edit className="size-3.5" />,
-      tooltip: "Chỉnh sửa",
-      severity: "warning",
-      onClick: (record) =>
-        router.push(
-          ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children.EDIT_EMPLOYEE.path.replace(
-            ":id",
-            record.id,
-          ),
-        ),
-    },
+  return (
+    <BaseView
+      actions={
+        <>
+          <ExcelButtons
+            columns={excelColumns}
+            rows={data}
+            fileKey="nhan_vien"
+            importEndpoint={API_ENDPOINTS.EMPLOYEE.IMPORT_EXCEL}
+            onImported={refetch}
+          />
+          {addButton}
+        </>
+      }
+    >
+      <FilterCustom fields={filterFields} list={list} />
+      <TableCustom
+        id="employee"
+        unit="nhân viên"
+        data={data}
+        total={total}
+        columns={columns}
+        loading={isLoading}
+        error={error}
+        onRefresh={refetch}
+        list={list}
+        onRowClick={(row) => setDetailId(row.id)}
+        isActiveRow={(row) => row.id === detailId}
+        rowActions={[
+          { key: "view", label: "Xem chi tiết", icon: Eye, onClick: (row) => setDetailId(row.id) },
+          {
+            key: "edit",
+            label: "Chỉnh sửa",
+            icon: Pencil,
+            onClick: (row) => navigate(editPath(row.id)),
+          },
+        ]}
+        empty={{ icon: Users, action: addButton }}
+      />
+      {detailId && <EmployeePanel id={detailId} onClose={() => setDetailId(null)} />}
+    </BaseView>
+  );
+}
 
-    {
-      key: "deactivate",
-      icon: <CirclePause className="size-3.5" />,
-      tooltip: "Ngưng hoạt động",
-      severity: "danger",
-      visible: (record) => !record.isDeleted,
-      onClick: (record) => askConfirm(record, "deactivate"),
-    },
-    {
-      key: "activate",
-      icon: <CirclePlay className="size-3.5" />,
-      tooltip: "Kích hoạt",
-      severity: "success",
-      visible: (record) => !!record.isDeleted,
-      onClick: (record) => askConfirm(record, "activate"),
-    },
-  ];
+function EmployeePanel({ id, onClose }: { id: string; onClose: () => void }) {
+  const confirm = useConfirm();
+  const { data, isLoading, refetch } = useEmployeeDetail(id);
+  const { onToggleStatus } = useToggleEmployeeStatus();
 
-  const confirmConfig: Record<ActionType, { title: string; message: string; confirmText: string }> =
-    {
-      deactivate: {
-        title: "Xác nhận ngưng hoạt động",
-        message: "Bạn có chắc chắn muốn ngưng hoạt động nhân viên này không?",
-        confirmText: "Ngưng hoạt động",
-      },
-      activate: {
-        title: "Xác nhận kích hoạt",
-        message: "Bạn có chắc chắn muốn kích hoạt nhân viên này không?",
-        confirmText: "Kích hoạt",
-      },
-    };
-
-  const currentConfirm = actionType ? confirmConfig[actionType] : null;
+  const toggle = async () => {
+    await onToggleStatus({ id, isDeleted: !data?.isDeleted });
+    await refetch();
+  };
 
   return (
-    <BaseView>
-      <FilterCustom
-        fields={filterFields}
-        filters={filter}
-        onFiltersChange={handleFiltersChange}
-        onSearch={() => handleSearch(false)}
-        onClear={() => handleSearch(true)}
-      />
-
-      <TableCustom<EmployeeDto>
-        data={data || []}
-        columns={columns}
-        loading={isLoading || isLoadingIsDeleted}
-        enableSelection={true}
-        selectedRows={selectedRows}
-        onSelectionChange={setSelectedRows}
-        rowActions={rowActions}
-        stripedRows={true}
-        showGridlines={true}
-        scrollable={true}
-        emptyText="Không tìm thấy nhân viên nào"
-        pagination={{
-          current: Math.floor(pagination.skip / pagination.take) + 1,
-          pageSize: pagination.take,
-          total: total || 0,
-          showTotal: true,
-        }}
-        onPageChange={handlePageChange}
-        toolbar={{
-          show: true,
-          align: "between",
-          leftContent: (
-            <>
-              <RowActions
-                actions={[
-                  CommonActions.create(handleCreate),
-                  CommonActions.uploadExcel(handleDownloadTemplate, handleImportExcel),
-                  CommonActions.exportExcel(handleExportExcel),
-                ]}
-                justify="start"
-                gap="medium"
-              />
-            </>
-          ),
-          showRefreshButton: true,
-          onRefresh: refetch,
-        }}
-      />
-
-      <ActionConfirm
-        ref={confirmRef}
-        title={currentConfirm?.title || "Xác nhận"}
-        message={currentConfirm?.message || "Bạn có chắc chắn muốn thực hiện hành động này?"}
-        confirmText={currentConfirm?.confirmText || "Xác nhận"}
-        cancelText="Hủy"
-        variant={actionType === "deactivate" ? "destructive" : "default"}
-        onConfirm={handleConfirm}
-      />
-    </BaseView>
+    <DetailPanel
+      open
+      onClose={onClose}
+      title="Nhân viên"
+      fullPath={routes.DETAIL_EMPLOYEE.path.replace(":id", id)}
+      loading={isLoading}
+      notFound={!data && "Không tìm thấy nhân viên này"}
+      header={data && <EmployeeHeader employee={data} />}
+      tabs={[
+        { key: "info", title: "Thông tin", content: data && <EmployeeInfo employee={data} /> },
+        {
+          key: "logs",
+          title: "Lịch sử thao tác",
+          content: <ActionLog functionType="EmployeeEntity" functionId={id} />,
+        },
+      ]}
+      footer={
+        <>
+          {data?.isDeleted ? (
+            <Button variant="outline" onClick={() => void toggle().catch(() => undefined)}>
+              <RotateCcw />
+              Bật lại
+            </Button>
+          ) : (
+            <Button
+              variant="destructive-outline"
+              onClick={() =>
+                confirm({
+                  title: `Ngưng hoạt động ${data?.fullName}?`,
+                  message: OFF_MESSAGE,
+                  confirmText: "Ngưng hoạt động",
+                  destructive: true,
+                  onConfirm: toggle,
+                })
+              }
+            >
+              <Ban />
+              Ngưng hoạt động
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <Link to={editPath(id)}>
+              <Pencil />
+              Chỉnh sửa
+            </Link>
+          </Button>
+        </>
+      }
+    />
   );
 }

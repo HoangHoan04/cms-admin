@@ -21,10 +21,9 @@ import type {
   UpdatePlaylistTargetDto,
 } from "@/dto";
 
-import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 type HookOptions = {
   silent?: boolean;
@@ -46,6 +45,7 @@ function invalidatePlaylistItems(queryClient: ReturnType<typeof useQueryClient>)
 export const usePaginationPlaylist = (params: PaginationDto<FilterPlaylistDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<PlaylistDto>>({
     queryKey: [API_ENDPOINTS.PLAYLIST.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.PLAYLIST.PAGINATION, params),
   });
 
@@ -81,7 +81,6 @@ export const usePlaylistDetail = (id: string | undefined | null) => {
 export const useCreatePlaylist = (options?: HookOptions) => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onCreatePlaylist, isPending: isLoading } = useMutation({
     mutationFn: (data: CreatePlaylistDto) =>
@@ -96,11 +95,10 @@ export const useCreatePlaylist = (options?: HookOptions) => {
       if (!options?.silent) {
         showToast({
           type: "success",
-          message: res.message || "Tạo playlist thành công",
+          message: res.message || "Tạo danh sách phát thành công",
           title: "Thành công",
           timeout: 3000,
         });
-        router.back();
       }
     },
     onError: (error: Error) => {
@@ -119,7 +117,6 @@ export const useCreatePlaylist = (options?: HookOptions) => {
 export const useUpdatePlaylist = (options?: HookOptions) => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onUpdatePlaylist, isPending: isLoading } = useMutation({
     mutationFn: (data: UpdatePlaylistDto) =>
@@ -135,11 +132,10 @@ export const useUpdatePlaylist = (options?: HookOptions) => {
       if (!options?.silent) {
         showToast({
           type: "success",
-          message: res.message || "Cập nhật playlist thành công",
+          message: res.message || "Cập nhật danh sách phát thành công",
           title: "Thành công",
           timeout: 3000,
         });
-        router.back();
       }
     },
     onError: (error: Error) => {
@@ -314,7 +310,7 @@ export const useAddPlaylistItem = (options?: HookOptions) => {
       if (!options?.silent) {
         showToast({
           type: "success",
-          message: res.message || "Thêm media vào playlist thành công",
+          message: res.message || "Thêm media vào danh sách phát thành công",
           title: "Thành công",
           timeout: 3000,
         });

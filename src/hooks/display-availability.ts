@@ -8,7 +8,7 @@ import type {
   PaginationDto,
 } from "@/dto";
 import { API_ENDPOINTS, rootApiService } from "@/services";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 export const usePaginationDisplayAvailability = (
   params: PaginationDto<DisplayAvailabilityFilterDto>,
@@ -17,11 +17,8 @@ export const usePaginationDisplayAvailability = (
     PageResponse<DisplayAvailabilityDeviceItemDto>
   >({
     queryKey: [API_ENDPOINTS.DISPLAY_AVAILABILITY.PAGINATION, params],
-    queryFn: () =>
-      rootApiService.post(
-        API_ENDPOINTS.DISPLAY_AVAILABILITY.PAGINATION,
-        params,
-      ),
+    placeholderData: keepPreviousData,
+    queryFn: () => rootApiService.post(API_ENDPOINTS.DISPLAY_AVAILABILITY.PAGINATION, params),
   });
 
   return {
@@ -33,15 +30,12 @@ export const usePaginationDisplayAvailability = (
   };
 };
 
-export const useDisplayAvailabilityKpi = (
-  filter: DisplayAvailabilityFilterDto,
-) => {
+export const useDisplayAvailabilityKpi = (filter: DisplayAvailabilityFilterDto) => {
   const { data, isLoading, refetch, error } = useQuery<{
     data: DisplayAvailabilityKpiDto;
   }>({
     queryKey: [API_ENDPOINTS.DISPLAY_AVAILABILITY.KPI_STATS, filter],
-    queryFn: () =>
-      rootApiService.post(API_ENDPOINTS.DISPLAY_AVAILABILITY.KPI_STATS, filter),
+    queryFn: () => rootApiService.post(API_ENDPOINTS.DISPLAY_AVAILABILITY.KPI_STATS, filter),
   });
 
   return {
@@ -52,15 +46,12 @@ export const useDisplayAvailabilityKpi = (
   };
 };
 
-export const useDisplayAvailabilityTrend = (
-  filter: DisplayAvailabilityFilterDto,
-) => {
+export const useDisplayAvailabilityTrend = (filter: DisplayAvailabilityFilterDto) => {
   const { data, isLoading, refetch, error } = useQuery<{
     data: DisplayAvailabilityTrendDto[];
   }>({
     queryKey: [API_ENDPOINTS.DISPLAY_AVAILABILITY.TREND, filter],
-    queryFn: () =>
-      rootApiService.post(API_ENDPOINTS.DISPLAY_AVAILABILITY.TREND, filter),
+    queryFn: () => rootApiService.post(API_ENDPOINTS.DISPLAY_AVAILABILITY.TREND, filter),
   });
 
   return {
@@ -78,11 +69,7 @@ export const useDeviceTimeline = (
   const { data, isLoading, refetch, error } = useQuery<{
     data: DeviceTimelineResponseDto;
   }>({
-    queryKey: [
-      API_ENDPOINTS.DISPLAY_AVAILABILITY.DEVICE_TIMELINE,
-      deviceId,
-      filter,
-    ],
+    queryKey: [API_ENDPOINTS.DISPLAY_AVAILABILITY.DEVICE_TIMELINE, deviceId, filter],
     queryFn: () => {
       const query = new URLSearchParams();
       if (filter?.fromDate) query.append("fromDate", filter.fromDate);

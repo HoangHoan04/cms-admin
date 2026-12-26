@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -15,11 +13,13 @@ export function TimePicker({
   onChange,
   label,
   disabled = false,
+  className,
 }: {
   value: string;
   onChange: (v: string) => void;
   label?: string;
   disabled?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -49,15 +49,16 @@ export function TimePicker({
           variant="outline"
           disabled={disabled}
           className={cn(
-            "h-9 w-full justify-start text-left font-normal",
+            "h-9 min-w-0 flex-1 justify-start text-left font-normal",
             !value && "text-muted-foreground",
+            className,
           )}
         >
-          <Clock className="mr-2 size-4" />
+          <Clock className="size-4 text-muted-foreground" />
           {value || label || "Chọn giờ"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+      <PopoverContent className="w-(--radix-popover-trigger-width) min-w-36 p-0" align="start">
         <div
           className="flex divide-x"
           onWheelCapture={(e) => {

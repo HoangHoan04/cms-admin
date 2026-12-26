@@ -1,21 +1,23 @@
 import type {
   CreateRoleDto,
+  EmployeeDto,
   FilterRoleDto,
   PageResponse,
   PaginationDto,
   RoleDto,
   RoleSelectDto,
   SuccessResponse,
+  TreeNode,
   UpdateRoleDto,
 } from "@/dto";
-import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationRole = (params: PaginationDto<FilterRoleDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<RoleDto>>({
     queryKey: [API_ENDPOINTS.ROLE.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.ROLE.PAGINATION, params),
   });
 
@@ -51,7 +53,6 @@ export const useRoleDetail = (id: string | undefined | null) => {
 export const useCreateRole = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onCreateRole, isPending: isLoading } = useMutation({
     mutationFn: (data: CreateRoleDto) =>
@@ -67,7 +68,6 @@ export const useCreateRole = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -85,7 +85,6 @@ export const useCreateRole = () => {
 export const useUpdateRole = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onUpdateRole, isPending: isLoading } = useMutation({
     mutationFn: (data: UpdateRoleDto) =>
@@ -101,7 +100,6 @@ export const useUpdateRole = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -239,7 +237,7 @@ export const useRolesByUser = (employeeId: string | undefined | null) => {
         id: employeeId,
       });
       return res as {
-        treeNode: any[];
+        treeNode: TreeNode[];
         lstChecked: string[];
         lstRoleId: string[];
       };
@@ -262,7 +260,7 @@ export const useLoadRoleTreeNode = (id: string | undefined | null) => {
         id,
       });
       return res as {
-        treeNode: any[];
+        treeNode: TreeNode[];
         lstChecked: string[];
         lstAllKey: string[];
       };
@@ -285,7 +283,7 @@ export const useLoadRoleTreeNodeByEmployee = (id: string | undefined | null) => 
     queryFn: async () => {
       const res = await rootApiService.post(API_ENDPOINTS.ROLE.GET_ROLES_BY_USER, { id });
       return res as {
-        treeNode: any[];
+        treeNode: TreeNode[];
         lstChecked: string[];
         lstRoleId: string[];
       };
@@ -339,7 +337,7 @@ export const useEmployeeByRole = (id: string | undefined | null) => {
     queryKey: [API_ENDPOINTS.ROLE.LOAD_EMPLOYEE_BY_ROLE, id],
     queryFn: async () => {
       const res = await rootApiService.post(API_ENDPOINTS.ROLE.LOAD_EMPLOYEE_BY_ROLE, { id });
-      return res as any[];
+      return res as EmployeeDto[];
     },
     enabled: !!id,
   });
@@ -356,7 +354,7 @@ export const useEmployeeNotInRole = (id: string | undefined | null) => {
     queryKey: [API_ENDPOINTS.ROLE.LOAD_EMPLOYEE_NOT_IN_ROLE, id],
     queryFn: async () => {
       const res = await rootApiService.post(API_ENDPOINTS.ROLE.LOAD_EMPLOYEE_NOT_IN_ROLE, { id });
-      return res as any[];
+      return res as EmployeeDto[];
     },
     enabled: !!id,
   });

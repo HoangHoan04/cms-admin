@@ -18,6 +18,9 @@ export interface UserSessionDto {
   isAdmin?: boolean;
   role: string;
   isActive?: boolean;
+  companyId?: string | null;
+  company?: { id: string; name: string } | null;
+  branchId?: string | null;
   customer?: Record<string, unknown>;
 }
 

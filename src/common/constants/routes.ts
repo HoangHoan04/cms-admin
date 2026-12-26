@@ -1,25 +1,28 @@
 import {
-  AlertTriangle,
+  Activity,
+  BadgeCheck,
+  Boxes,
   Building2,
-  Calendar,
+  CalendarClock,
+  CircleUser,
   Clock,
-  CogIcon,
-  FileText,
-  Film,
-  FolderOpen,
-  GitBranch,
-  Home,
+  History,
+  Images,
   KeyRound,
-  Layout,
+  LayoutDashboard,
+  ListVideo,
   LogIn,
+  MapPin,
   Monitor,
+  MonitorCheck,
   Network,
-  PlaySquare,
+  Palette,
+  PanelsTopLeft,
+  Scaling,
+  ScrollText,
   Shield,
-  ShieldCheck,
-  UserCog,
+  Siren,
   Users,
-  UserSquare2,
 } from "lucide-react";
 
 export const ROUTES = {
@@ -38,33 +41,32 @@ export const ROUTES = {
       key: "HOME",
       label: "Tổng quan",
       path: "/",
-      icon: Home,
+      icon: LayoutDashboard,
     },
 
     // 2. Quản lý báo cáo
     REPORTS_MANAGER: {
       key: "REPORTS_MANAGER",
-      label: "Báo cáo & Thống kê",
+      label: "Báo cáo",
       path: "/reports-manager",
-      icon: FileText,
       children: {
         DISPLAY_AVAILABILITY: {
           key: "DISPLAY_AVAILABILITY",
-          label: "Báo cáo hoạt động màn hình",
+          label: "Hoạt động màn hình",
           path: "/reports-manager/display-availability",
-          icon: Monitor,
+          icon: Activity,
         },
         PLAY_LOG: {
           key: "PLAY_LOG",
           label: "Lịch sử phát",
           path: "/reports-manager/play-log",
-          icon: FileText,
+          icon: History,
         },
         ACTION_LOG: {
           key: "ACTION_LOG",
           label: "Nhật ký hệ thống",
           path: "/reports-manager/action-log",
-          icon: FileText,
+          icon: ScrollText,
         },
       },
     },
@@ -72,33 +74,32 @@ export const ROUTES = {
     // 3. Giám sát thiết bị
     DEVICE_MONITOR: {
       key: "DEVICE_MONITOR",
-      label: "Giám sát thiết bị",
+      label: "Giám sát",
       path: "/device-monitor",
-      icon: Monitor,
+      icon: MonitorCheck,
     },
 
     // 4. Quản lý chiến dịch & Lịch phát
     CAMPAIGN_MANAGER: {
       key: "CAMPAIGN_MANAGER",
-      icon: PlaySquare,
-      label: "Chiến dịch & Lịch phát",
+      label: "Phát sóng",
       path: "/campaign-manager",
       children: {
         PLAYLIST_MANAGER: {
           key: "PLAYLIST_MANAGER",
           label: "Danh sách phát",
           path: "/campaign-manager/playlist-manager",
-          icon: PlaySquare,
+          icon: ListVideo,
           children: {
             ADD_PLAYLIST: {
               key: "ADD_PLAYLIST",
-              label: "Thêm danh sách phát",
+              label: "Tạo danh sách phát",
               path: "/campaign-manager/playlist-manager/add",
               isShow: false,
             },
             EDIT_PLAYLIST: {
               key: "EDIT_PLAYLIST",
-              label: "Chỉnh sửa danh sách phát",
+              label: "Sửa danh sách phát",
               path: "/campaign-manager/playlist-manager/edit/:id",
               isShow: false,
             },
@@ -113,9 +114,10 @@ export const ROUTES = {
 
         SCHEDULE_MANAGER: {
           key: "SCHEDULE_MANAGER",
-          label: "Cấu hình lịch phát",
+          label: "Lịch phát",
           path: "/campaign-manager/schedule-manager",
-          icon: Calendar,
+
+          icon: CalendarClock,
           children: {
             ASSIGN_SCHEDULE: {
               key: "ASSIGN_SCHEDULE",
@@ -123,19 +125,14 @@ export const ROUTES = {
               path: "/campaign-manager/schedule-manager/:playlistId",
               isShow: false,
             },
-            EDIT_SCHEDULE: {
-              key: "EDIT_SCHEDULE",
-              label: "Chỉnh sửa lịch phát",
-              path: "/campaign-manager/schedule-manager/edit/:id",
-              isShow: false,
-            },
           },
         },
 
         TIME_SLOT_MANAGER: {
           key: "TIME_SLOT_MANAGER",
-          label: "Khung giờ phát",
+          label: "Khung giờ",
           path: "/campaign-manager/time-slot-manager",
+
           icon: Clock,
         },
 
@@ -143,7 +140,8 @@ export const ROUTES = {
           key: "EMERGENCY",
           label: "Phát khẩn cấp",
           path: "/campaign-manager/emergency",
-          icon: AlertTriangle,
+
+          icon: Siren,
         },
       },
     },
@@ -151,15 +149,14 @@ export const ROUTES = {
     // 5. Quản lý nội dung
     CONTENT_MANAGER: {
       key: "CONTENT_MANAGER",
-      label: "Quản lý nội dung",
-      icon: Film,
+      label: "Nội dung",
       path: "/content-manager",
       children: {
         MEDIA_MANAGER: {
           key: "MEDIA",
-          label: "Thư viện Media",
+          label: "Thư viện media",
           path: "/content-manager/media-manager",
-          icon: Film,
+          icon: Images,
         },
       },
     },
@@ -169,29 +166,28 @@ export const ROUTES = {
       key: "LAYOUT_MANAGER",
       label: "Bố cục màn hình",
       path: "/layout-manager",
-      icon: Layout,
       children: {
         LAYOUT_LIST: {
           key: "LAYOUT_LIST",
-          label: "Danh sách Layout",
-          icon: Layout,
+          label: "Bố cục màn hình",
           path: "/layout-manager",
+          icon: PanelsTopLeft,
           children: {
             ADD_LAYOUT: {
               key: "ADD_LAYOUT",
-              label: "Thêm Layout",
+              label: "Tạo bố cục",
               path: "/layout-manager/add",
               isShow: false,
             },
             EDIT_LAYOUT: {
               key: "EDIT_LAYOUT",
-              label: "Chỉnh sửa Layout",
+              label: "Sửa bố cục",
               path: "/layout-manager/edit/:id",
               isShow: false,
             },
             DETAIL_LAYOUT: {
               key: "DETAIL_LAYOUT",
-              label: "Chi tiết Layout",
+              label: "Chi tiết bố cục",
               path: "/layout-manager/detail/:id",
               isShow: false,
             },
@@ -201,7 +197,7 @@ export const ROUTES = {
           key: "SCREEN_RESOLUTION",
           label: "Độ phân giải",
           path: "/layout-manager/screen-resolution",
-          icon: Monitor,
+          icon: Scaling,
         },
       },
     },
@@ -209,31 +205,30 @@ export const ROUTES = {
     // 7. Quản lý thiết bị
     DEVICE_MANAGER: {
       key: "DEVICE_MANAGER",
-      label: "Quản lý thiết bị",
-      icon: Monitor,
+      label: "Thiết bị",
       path: "/device-manager",
       children: {
         DEVICE_PENDING: {
           key: "DEVICE_PENDING",
-          label: "Thiết bị chờ duyệt",
+          label: "Chờ duyệt",
           path: "/device-manager/pending",
-          icon: ShieldCheck,
+          icon: BadgeCheck,
         },
         DEVICE_LIST: {
           key: "DEVICE_LIST",
-          label: "Thiết bị",
+          label: "Màn hình",
           path: "/device-manager/device-list",
           icon: Monitor,
           children: {
             DETAIL_DEVICE: {
               key: "DETAIL_DEVICE",
-              label: "Chi tiết thiết bị",
+              label: "Chi tiết màn hình",
               path: "/device-manager/device-list/detail/:id",
               isShow: false,
             },
             EDIT_DEVICE: {
               key: "EDIT_DEVICE",
-              label: "Chỉnh sửa thiết bị",
+              label: "Sửa màn hình",
               path: "/device-manager/device-list/edit/:id",
               isShow: false,
             },
@@ -243,7 +238,7 @@ export const ROUTES = {
           key: "DEVICE_GROUP_MANAGER",
           label: "Nhóm thiết bị",
           path: "/device-manager/device-group-manager",
-          icon: FolderOpen,
+          icon: Boxes,
         },
       },
     },
@@ -251,8 +246,7 @@ export const ROUTES = {
     // 8. Quản lý nhân sự
     HR_MANAGER: {
       key: "HR_MANAGER",
-      label: "Quản lý nhân sự",
-      icon: Users,
+      label: "Tổ chức",
       children: {
         COMPANY_MANAGER: {
           key: "COMPANY_MANAGER",
@@ -264,7 +258,7 @@ export const ROUTES = {
           key: "BRANCH_MANAGER",
           label: "Chi nhánh",
           path: "/hr-manager/branch-manager",
-          icon: GitBranch,
+          icon: MapPin,
         },
         DEPARTMENT_MANAGER: {
           key: "DEPARTMENT_MANAGER",
@@ -276,7 +270,7 @@ export const ROUTES = {
           key: "EMPLOYEE_MANAGER",
           label: "Nhân viên",
           path: "/hr-manager/employee-manager",
-          icon: UserSquare2,
+          icon: Users,
           children: {
             ADD_EMPLOYEE: {
               key: "ADD_EMPLOYEE",
@@ -286,7 +280,7 @@ export const ROUTES = {
             },
             EDIT_EMPLOYEE: {
               key: "EDIT_EMPLOYEE",
-              label: "Chỉnh sửa nhân viên",
+              label: "Sửa nhân viên",
               path: "/hr-manager/employee-manager/edit/:id",
               isShow: false,
             },
@@ -304,15 +298,14 @@ export const ROUTES = {
     // 9. Quản lý phân quyền
     ROLE_MANAGER: {
       key: "ROLE_MANAGER",
-      label: "Quản lý phân quyền",
+      label: "Phân quyền",
       path: "/role-manager",
-      icon: Shield,
       children: {
         ROLE_LIST: {
           key: "ROLE_LIST",
           label: "Vai trò",
           path: "/role-manager/role-list",
-          icon: UserCog,
+          icon: Shield,
           children: {
             LIST_ROLE_EMPLOYEE: {
               key: "LIST_ROLE_EMPLOYEE",
@@ -324,7 +317,7 @@ export const ROUTES = {
         },
         ASSIGN_PERMISSION: {
           key: "ASSIGN_PERMISSION",
-          label: "Phân quyền",
+          label: "Quyền truy cập",
           path: "/role-manager/assign-permission",
           icon: KeyRound,
         },
@@ -334,21 +327,26 @@ export const ROUTES = {
     // 10. Cài đặt hệ thống
     SYSTEM_SETTINGS: {
       key: "SYSTEM_SETTINGS",
-      label: "Cài đặt hệ thống",
+      label: "Hệ thống",
       path: "/system-settings",
-      icon: CogIcon,
       children: {
         USER_MANAGER: {
           key: "USER_MANAGER",
           label: "Người dùng",
           path: "/system-settings/user-manager",
-          icon: Users,
+          icon: CircleUser,
         },
         SESSION_MANAGER: {
           key: "SESSION_MANAGER",
           label: "Phiên đăng nhập",
           path: "/system-settings/session-manager",
           icon: LogIn,
+        },
+        APPEARANCE: {
+          key: "APPEARANCE",
+          label: "Tuỳ chỉnh giao diện",
+          path: "/system-settings/appearance",
+          icon: Palette,
         },
       },
     },

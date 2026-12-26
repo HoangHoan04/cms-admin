@@ -1,1024 +1,671 @@
-import { enumData } from "@/common/enums";
 import { formatDate, formatDateTime } from "@/common/helpers";
+import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { type Tone, toneDot } from "@/components/ui/status-tag";
+import type { TableList } from "@/hooks/table-list";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import dayjs from "dayjs";
+import useDashboardStore, { type Density } from "@/store/dashboardStore";
 import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Grid,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Inbox,
-  Loader2,
-  Menu,
+  type LucideIcon,
+  MoreHorizontal,
   RefreshCw,
-  Settings,
+  SearchX,
+  ServerCrash,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { LoadingScreen } from "../common/LoadingScreen";
-import {
-  Combobox,
-  ComboboxCollection,
-  ComboboxContent,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "../ui/combobox";
+import { Fragment, type ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
+import { usePageSlots } from "./pageSlots";
 
-export interface TableColumn<T = any> {
+export interface TableColumn<T> {
   field: string;
   header: string;
-  width?: string | number;
-  body?: (rowData: T, options: any) => ReactNode;
-  sortable?: boolean;
-  filter?: boolean;
-  filterPlaceholder?: string;
-  filterMatchMode?: string;
-  style?: React.CSSProperties;
-  headerStyle?: React.CSSProperties;
-  bodyStyle?: React.CSSProperties;
-  frozen?: boolean;
-  alignFrozen?: "left" | "right";
+  /** Độ rộng tối thiểu theo px. Bảng rộng hơn thì các cột giãn theo cùng tỉ lệ. */
+  width?: number;
   align?: "left" | "center" | "right";
+  type?: "date" | "datetime";
+  mono?: boolean;
+  /** Ẩn sẵn, người dùng bật lại trong nút tuỳ chọn cột */
   hidden?: boolean;
-  resizable?: boolean;
-  type?: "text" | "number" | "currency" | "date" | "datetime" | "boolean" | "badge" | "tag";
-  dateFormat?: string;
-  currencySymbol?: string;
-  numberFormat?: Intl.NumberFormatOptions;
-  badgeSeverity?: (value: any) => "success" | "info" | "warning" | "danger" | "secondary";
-  tagSeverity?: (value: any) => "success" | "info" | "warning" | "danger" | "secondary";
-  renderBoolean?: (value: boolean) => ReactNode;
-  renderEmpty?: () => ReactNode;
-  render?: (rowData: T) => ReactNode;
+  body?: (row: T, index: number) => ReactNode;
 }
 
-export interface FilterMeta {
-  [field: string]: {
-    value: any;
-    matchMode?: string;
-  };
-}
-
-export interface RowAction<T = any> {
+export interface RowAction<T> {
   key: string;
-  label?: string;
-  icon?: React.ReactNode;
-  tooltip?: string;
-  severity?: "secondary" | "success" | "info" | "warning" | "danger" | "help";
-  outlined?: boolean;
-  text?: boolean;
-  onClick?: (record: T, index: number) => void;
-  render?: (record: T, index: number) => ReactNode;
-  disabled?: boolean | ((record: T) => boolean);
-  visible?: boolean | ((record: T) => boolean);
-  loading?: boolean | ((record: T) => boolean);
+  label: string;
+  icon: LucideIcon;
+  onClick: (row: T) => void;
+  /** Hiện thành nút ngay trên dòng thay vì nằm trong menu */
+  primary?: boolean | "ghost";
+  destructive?: boolean;
+  visible?: (row: T) => boolean;
+  disabled?: (row: T) => boolean;
 }
 
-export interface PaginationConfig {
-  current: number;
-  pageSize: number;
-  total: number;
-  showTotal?: boolean;
-  totalTemplate?: string;
+export interface BulkAction<T> {
+  key: string;
+  label: string;
+  icon: LucideIcon;
+  destructive?: boolean;
+  /** Dòng đã chọn được bỏ chọn sau khi chạy xong */
+  onClick: (rows: T[]) => unknown;
 }
 
-export interface ToolbarConfig {
-  show?: boolean;
-  align?: "left" | "center" | "right" | "between";
-  leftContent?: ReactNode;
-  rightContent?: ReactNode;
-  showRefreshButton?: boolean;
-  onRefresh?: () => void;
+export interface TableGroup {
+  key: string;
+  name: string;
+  tone?: Tone;
 }
 
-export interface DataTableProps<T = any> {
+interface TableCustomProps<T> {
+  /** Khoá lưu tuỳ chọn cột của bảng này */
   id?: string;
   data: T[];
   columns: TableColumn<T>[];
+  /** Tên gọi của một dòng, ví dụ "màn hình" */
+  unit: string;
   loading?: boolean;
-  emptyText?: ReactNode;
-  dataKey?: string;
-  pagination?: PaginationConfig;
-  onPageChange?: (page: number, pageSize: number) => void;
-  enableSelection?: boolean;
-  showIndexList?: boolean;
-  selectedRows?: T[];
-  onSelectionChange?: (selectedRows: T[]) => void;
-  selectionMode?: "single" | "multiple";
+  error?: unknown;
+  onRefresh?: () => unknown;
+  list?: Pick<
+    TableList<never>,
+    "clear" | "isFiltered" | "page" | "pageSize" | "setPage" | "setPageSize"
+  >;
+  total?: number;
   rowActions?: RowAction<T>[];
-  rowActionsWidth?: string | number;
-  rowActionsStyle?: React.CSSProperties;
-  rowActionsFrozen?: boolean;
-  toolbar?: ToolbarConfig;
-  stripedRows?: boolean;
-  showGridlines?: boolean;
-  size?: "small" | "normal" | "large";
-  responsiveLayout?: "scroll" | "stack";
-  scrollable?: boolean;
-  maxHeight?: string;
-  virtualScrollerOptions?: any;
-  resizableColumns?: boolean;
-  reorderableColumns?: boolean;
-  rowStyle?: (data: T) => React.CSSProperties;
-  onRowClick?: (event: any) => void;
-  onRowDoubleClick?: (event: any) => void;
-  sortField?: string;
-  sortOrder?: 1 | -1 | 0 | null;
-  onSort?: (event: any) => void;
-  filters?: FilterMeta;
-  onFilter?: (filters: FilterMeta) => void;
-  style?: React.CSSProperties;
-  tableStyle?: React.CSSProperties;
+  rowActionsWidth?: number;
+  bulkActions?: BulkAction<T>[];
+  onRowClick?: (row: T) => void;
+  isActiveRow?: (row: T) => boolean;
+  groupBy?: { groups: TableGroup[]; keyOf: (row: T) => string };
+  /** Hiện dạng lưới thẻ thay cho bảng. `menu` là nút thao tác của dòng. */
+  card?: (row: T, menu: ReactNode) => ReactNode;
+  /** Lớp chia cột của lưới thẻ */
+  cardGridClassName?: string;
+  empty?: { icon?: LucideIcon; title?: string; description?: ReactNode; action?: ReactNode };
+  footnote?: ReactNode;
+  /** `page`: bảng cao theo nội dung, dùng khi trang còn phần khác phía trên */
+  scroll?: "self" | "page";
 }
 
-function TableCustom<T extends Record<string, any>>({
-  id = "custom-table",
-  data = [],
-  columns: initialColumns,
-  loading = false,
-  emptyText,
-  dataKey = "id",
-  pagination,
-  onPageChange,
-  enableSelection = false,
-  showIndexList = false,
-  selectedRows = [],
-  onSelectionChange,
-  selectionMode = "multiple",
+const rowHeight: Record<Density, string> = {
+  compact: "h-9",
+  normal: "h-[47px]",
+  relaxed: "h-14",
+};
+
+const PAGE_SIZES = [10, 20, 50, 100];
+const SKELETON_ROWS = 8;
+const DEFAULT_WIDTH = 140;
+
+const readHidden = (id: string | undefined): Record<string, boolean> => {
+  if (!id) return {};
+  try {
+    return JSON.parse(localStorage.getItem(`table_hidden_${id}`) || "{}");
+  } catch {
+    return {};
+  }
+};
+
+export default function TableCustom<T extends { id?: string }>({
+  id,
+  data,
+  columns,
+  unit,
+  loading,
+  error,
+  onRefresh,
+  list,
+  total = data.length,
   rowActions = [],
-  rowActionsWidth = "140px",
-  rowActionsStyle,
-  rowActionsFrozen = true,
-  toolbar,
-  stripedRows = false,
-  showGridlines = true,
-  size = "normal",
+  rowActionsWidth,
+  bulkActions = [],
   onRowClick,
-  sortField,
-  sortOrder,
-  onSort,
-  filters: _filters = {},
-  onFilter: _onFilter,
-  style,
-  tableStyle,
-}: DataTableProps<T>) {
-  const [rows, setRows] = useState(pagination?.pageSize || enumData.PAGE.PAGE_SIZE);
+  isActiveRow,
+  groupBy,
+  card,
+  cardGridClassName,
+  empty,
+  footnote,
+  scroll = "self",
+}: TableCustomProps<T>) {
+  const slots = usePageSlots();
+  const density = useDashboardStore((s) => s.settings.density);
+  const [hiddenMap, setHiddenMap] = useState(() => readHidden(id));
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
 
-  const [density, setDensity] = useState<"small" | "normal" | "large">(size);
-  const [draggedField, setDraggedField] = useState<string | null>(null);
-  const [showConfig, setShowConfig] = useState(false);
-  const [columnOrder, setColumnOrder] = useState<string[]>(() => {
-    const saved = localStorage.getItem(`${id}_column_order`);
-    if (saved) {
-      return JSON.parse(saved);
-    }
-    return initialColumns.map((c) => c.field);
-  });
+  const isHidden = (c: TableColumn<T>) => hiddenMap[c.field] ?? !!c.hidden;
+  const visible = columns.filter((c) => !isHidden(c));
+  const selectable = bulkActions.length > 0;
+  // Chỉ tính các dòng đang hiện, vì trang khác hoặc bộ lọc khác đã thay dữ liệu
+  const selected = data.filter((r) => r.id && selectedIds.includes(r.id));
+  const hasPrimary = rowActions.some((a) => a.primary);
+  const actionsWidth = rowActionsWidth ?? (hasPrimary ? 170 : 60);
+  const minWidth =
+    visible.reduce((sum, c) => sum + (c.width ?? DEFAULT_WIDTH), 0) +
+    (selectable ? 52 : 0) +
+    (rowActions.length ? actionsWidth : 0);
+  const colSpan = visible.length + (selectable ? 1 : 0) + (rowActions.length ? 1 : 0);
 
-  const [visibleColumnsMap, setVisibleColumnsMap] = useState<Record<string, boolean>>(() => {
-    const saved = localStorage.getItem(`${id}_column_visibility`);
-    if (saved) {
-      return JSON.parse(saved);
-    }
-    const initialMap: Record<string, boolean> = {};
-    initialColumns.forEach((c) => {
-      initialMap[c.field] = c.hidden !== true;
-    });
-    return initialMap;
-  });
-
-  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
-  const resizingRef = useRef<{
-    field: string;
-    startX: number;
-    startWidth: number;
-  } | null>(null);
-
-  useEffect(() => {
-    const currentFields = initialColumns.map((c) => c.field);
-    setColumnOrder((prev) => {
-      const filteredPrev = prev.filter((f) => currentFields.includes(f));
-      const added = currentFields.filter((f) => !prev.includes(f));
-      const next = [...filteredPrev, ...added];
-      localStorage.setItem(`${id}_column_order`, JSON.stringify(next));
-      return next;
-    });
-
-    setVisibleColumnsMap((prev) => {
-      const next = { ...prev };
-      initialColumns.forEach((c) => {
-        if (next[c.field] === undefined) {
-          next[c.field] = c.hidden !== true;
-        }
-      });
-      localStorage.setItem(`${id}_column_visibility`, JSON.stringify(next));
-      return next;
-    });
-  }, [initialColumns, id]);
-
-  useEffect(() => {
-    if (pagination) {
-      setRows(pagination.pageSize);
-    }
-  }, [pagination]);
-
-  const configRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (configRef.current && !configRef.current.contains(event.target as Node)) {
-        setShowConfig(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handlePageChange = (page: number) => {
-    onPageChange?.(page, rows);
+  const toggleColumn = (field: string, hide: boolean) => {
+    const next = { ...hiddenMap, [field]: hide };
+    setHiddenMap(next);
+    if (id) localStorage.setItem(`table_hidden_${id}`, JSON.stringify(next));
   };
 
-  const handlePageSizeChange = (newSize: number) => {
-    setRows(newSize);
-    onPageChange?.(1, newSize);
-  };
-
-  const toggleColumnVisibility = (field: string) => {
-    const nextMap = {
-      ...visibleColumnsMap,
-      [field]: !visibleColumnsMap[field],
-    };
-    setVisibleColumnsMap(nextMap);
-    localStorage.setItem(`${id}_column_visibility`, JSON.stringify(nextMap));
-  };
-
-  const handleDragStart = (e: React.DragEvent, field: string) => {
-    setDraggedField(field);
-    e.dataTransfer.effectAllowed = "move";
-  };
-
-  const handleDragOver = (e: React.DragEvent, field: string) => {
-    if (draggedField && draggedField !== field) {
-      e.preventDefault();
+  const runBulk = async (action: BulkAction<T>) => {
+    setBusy(true);
+    try {
+      await action.onClick(selected);
+      setSelectedIds([]);
+    } catch {
+      // Hook gọi API đã báo lỗi, giữ nguyên các dòng đang chọn
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDrop = (targetField: string) => {
-    if (!draggedField || draggedField === targetField) return;
+  const options = (id || onRefresh) && (
+    <TableOptions
+      columns={columns}
+      isHidden={isHidden}
+      toggleColumn={toggleColumn}
+      pageSize={list?.pageSize}
+      setPageSize={list?.setPageSize}
+      onRefresh={onRefresh}
+    />
+  );
+  const optionsNode = options && slots?.toolbarEnd ? createPortal(options, slots.toolbarEnd) : null;
 
-    const dragIndex = columnOrder.indexOf(draggedField);
-    const dropIndex = columnOrder.indexOf(targetField);
+  if (!loading && !!error && !data.length) {
+    return (
+      <EmptyState
+        icon={ServerCrash}
+        title={`Không tải được danh sách ${unit}`}
+        description="Máy chủ chưa phản hồi. Các màn hình vẫn phát nội dung đã tải về bình thường."
+      >
+        {onRefresh && (
+          <Button onClick={() => void onRefresh()}>
+            <RefreshCw />
+            Thử lại
+          </Button>
+        )}
+      </EmptyState>
+    );
+  }
 
-    const newOrder = [...columnOrder];
-    newOrder.splice(dragIndex, 1);
-    newOrder.splice(dropIndex, 0, draggedField);
+  if (!loading && !data.length) {
+    return (
+      <>
+        {optionsNode}
+        {list?.isFiltered ? (
+          <EmptyState
+            icon={SearchX}
+            title={`Không có ${unit} nào khớp bộ lọc`}
+            description="Thử từ khoá khác hoặc bỏ bớt điều kiện lọc."
+          >
+            <Button variant="outline" onClick={list.clear}>
+              Xoá bộ lọc
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon={empty?.icon ?? Inbox}
+            title={empty?.title ?? `Chưa có ${unit} nào`}
+            description={empty?.description}
+          >
+            {empty?.action}
+          </EmptyState>
+        )}
+      </>
+    );
+  }
 
-    setColumnOrder(newOrder);
-    localStorage.setItem(`${id}_column_order`, JSON.stringify(newOrder));
-    setDraggedField(null);
-  };
-
-  const handleResizeStart = (e: React.MouseEvent, field: string, initialWidth: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    resizingRef.current = {
-      field,
-      startX: e.clientX,
-      startWidth: initialWidth,
-    };
-    document.addEventListener("mousemove", handleResizeActive);
-    document.addEventListener("mouseup", handleResizeEnd);
-  };
-
-  const handleResizeActive = (e: MouseEvent) => {
-    if (!resizingRef.current) return;
-    const { field, startX, startWidth } = resizingRef.current;
-    const deltaX = e.clientX - startX;
-    const newWidth = Math.max(50, startWidth + deltaX);
-    setColumnWidths((prev) => ({
-      ...prev,
-      [field]: newWidth,
-    }));
-  };
-
-  const handleResizeEnd = () => {
-    resizingRef.current = null;
-    document.removeEventListener("mousemove", handleResizeActive);
-    document.removeEventListener("mouseup", handleResizeEnd);
-  };
-
-  const visibleColumns = useMemo(() => {
-    const colMap = new Map(initialColumns.map((c) => [c.field, c]));
-    const ordered = columnOrder
-      .map((field) => colMap.get(field))
-      .filter((col): col is TableColumn<T> => !!col && visibleColumnsMap[col.field]);
-
-    initialColumns.forEach((c) => {
-      if (!columnOrder.includes(c.field) && visibleColumnsMap[c.field]) {
-        ordered.push(c);
-      }
-    });
-
-    return ordered;
-  }, [initialColumns, columnOrder, visibleColumnsMap]);
-
-  const displayData = useMemo(() => {
-    if (pagination && data.length > rows) {
-      const start = (pagination.current - 1) * rows;
-      const end = start + rows;
-      return data.slice(start, end);
-    }
-    return data;
-  }, [data, pagination, rows]);
-
-  const leftStickyOffsets = useMemo(() => {
-    const offsets: Record<string, number> = {};
-    let currentOffset = 0;
-    if (enableSelection) currentOffset += 48;
-    if (showIndexList) currentOffset += 56;
-
-    visibleColumns.forEach((col) => {
-      if (col.frozen && col.alignFrozen !== "right") {
-        offsets[col.field] = currentOffset;
-        const width = columnWidths[col.field] || Number(col.width) || 150;
-        currentOffset += width;
-      }
-    });
-    return offsets;
-  }, [visibleColumns, columnWidths, enableSelection, showIndexList]);
-
-  const isActionVisible = (action: RowAction<T>, rowData: T) =>
-    action.visible === undefined
-      ? true
-      : typeof action.visible === "function"
-        ? action.visible(rowData)
-        : action.visible;
-
-  const isActionDisabled = (action: RowAction<T>, rowData: T) =>
-    action.disabled === undefined
-      ? false
-      : typeof action.disabled === "function"
-        ? action.disabled(rowData)
-        : action.disabled;
-
-  const isActionLoading = (action: RowAction<T>, rowData: T) =>
-    action.loading === undefined
-      ? false
-      : typeof action.loading === "function"
-        ? action.loading(rowData)
-        : action.loading;
-
-  const getBadgeSeverityClass = (severity: string) => {
-    switch (severity) {
-      case "success":
-        return "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
-      case "info":
-        return "bg-sky-500/10 text-sky-500 border-sky-500/20";
-      case "warning":
-        return "bg-orange-500/10 text-orange-500 border-orange-500/20";
-      case "danger":
-        return "bg-red-500/10 text-red-500 border-red-500/20";
-      case "secondary":
-      default:
-        return "bg-slate-500/10 text-slate-500 border-slate-500/20";
-    }
-  };
-
-  const formatters = {
-    date: (value: any, format?: string) => {
-      if (!value) return "-";
-      if (format === "date") {
-        return dayjs(value).format(formatDate(value, "DD/MM/YYYY"));
-      }
-      if (format === "datetime") {
-        return dayjs(value).format(formatDateTime(value, "HH:mm DD/MM/YYYY"));
-      }
-      return dayjs(value).format(format);
-    },
-    currency: (value: any, symbol: string = "₫") =>
-      value == null ? "-" : `${Number(value).toLocaleString("vi-VN")} ${symbol}`,
-    number: (value: any, options?: Intl.NumberFormatOptions) =>
-      value == null ? "-" : Number(value).toLocaleString("vi-VN", options),
-    boolean: (value: any, customRender?: (value: boolean) => ReactNode) =>
-      customRender ? (
-        customRender(value)
-      ) : value ? (
-        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-          Có
-        </span>
-      ) : (
-        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-500/10 text-red-500 border border-red-500/20">
-          Không
-        </span>
-      ),
-    badge: (
-      value: any,
-      getSeverity?: (value: any) => "success" | "info" | "warning" | "danger" | "secondary",
-    ) => {
-      if (!value) return "-";
-      const severity = getSeverity ? getSeverity(value) : "info";
-      return (
-        <span
-          className={cn(
-            "px-2 py-0.5 rounded-full text-xs font-semibold border",
-            getBadgeSeverityClass(severity),
-          )}
-        >
-          {value}
-        </span>
-      );
-    },
-  };
-
-  const renderColumnCell = (col: TableColumn<T>, rowData: T, index: number) => {
-    if (col.body) return col.body(rowData, { rowIndex: index });
-    if (col.render) return col.render(rowData);
-    const value = rowData[col.field];
-    if (value == null || value === "") return col.renderEmpty ? col.renderEmpty() : "-";
-    switch (col.type) {
-      case "date":
-        return formatters.date(value, col.dateFormat || "date");
-      case "datetime":
-        return formatters.date(value, col.dateFormat || "datetime");
-      case "currency":
-        return formatters.currency(value, col.currencySymbol);
-      case "number":
-        return formatters.number(value, col.numberFormat);
-      case "boolean":
-        return formatters.boolean(value, col.renderBoolean);
-      case "badge":
-      case "tag":
-        return formatters.badge(value, col.badgeSeverity || col.tagSeverity);
-      default:
-        return value;
-    }
-  };
-
-  const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.checked) {
-      onSelectionChange?.([...data]);
-    } else {
-      onSelectionChange?.([]);
-    }
-  };
-
-  const handleSelectRow = (rowData: T, checked: boolean) => {
-    if (selectionMode === "single") {
-      onSelectionChange?.(checked ? [rowData] : []);
-    } else {
-      if (checked) {
-        onSelectionChange?.([...selectedRows, rowData]);
-      } else {
-        onSelectionChange?.(selectedRows.filter((r) => r[dataKey] !== rowData[dataKey]));
-      }
-    }
-  };
-
-  const isRowSelected = (rowData: T) => selectedRows.some((r) => r[dataKey] === rowData[dataKey]);
-
-  const handleSortClick = (field: string, sortable?: boolean) => {
-    if (!sortable || !onSort) return;
-    let nextOrder: 1 | -1 | 0 = 1;
-    if (sortField === field) {
-      if (sortOrder === 1) nextOrder = -1;
-      else if (sortOrder === -1) nextOrder = 0;
-    }
-    onSort({
-      sortField: nextOrder === 0 ? null : field,
-      sortOrder: nextOrder === 0 ? null : nextOrder,
-    });
-  };
-
-  const getColumnAlign = (col: TableColumn<T>) => {
-    if (col.align) return col.align;
-    switch (col.type) {
-      case "number":
-      case "currency":
-        return "right";
-      case "date":
-      case "datetime":
-      case "boolean":
-      case "badge":
-      case "tag":
-        return "center";
-      default:
-        return "left";
-    }
-  };
-
-  const getJustifyClass = (align?: "left" | "center" | "right") => {
-    if (align === "right") return "justify-end";
-    if (align === "center") return "justify-center";
-    return "justify-start";
-  };
-
-  const getToolbarJustify = () => {
-    switch (toolbar?.align) {
-      case "left":
-        return "justify-start";
-      case "center":
-        return "justify-center";
-      case "right":
-        return "justify-end";
-      case "between":
-      default:
-        return "justify-between";
-    }
-  };
-
-  const densityCellPadding = (() => {
-    switch (density) {
-      case "small":
-        return "py-2 px-3 text-xs";
-      case "large":
-        return "py-5 px-6 text-base";
-      case "normal":
-      default:
-        return "py-3.5 px-4.5 text-sm";
-    }
-  })();
-
-  return (
-    <div className="w-full text-sm text-foreground" style={style}>
-      <div
+  const renderRow = (row: T, index: number) => {
+    const isSelected = !!row.id && selectedIds.includes(row.id);
+    return (
+      <tr
+        key={row.id ?? index}
+        aria-selected={selectable ? isSelected : undefined}
+        onClick={onRowClick ? () => onRowClick(row) : undefined}
         className={cn(
-          "flex items-center gap-3 mb-3 p-1 flex-wrap justify-between",
-          toolbar?.show ? getToolbarJustify() : "justify-end",
+          "group/row border-b border-border",
+          rowHeight[density],
+          onRowClick && "cursor-pointer",
+          isSelected || isActiveRow?.(row) ? "bg-selected" : "hover:bg-surface-2",
         )}
       >
-        <div className="flex items-center gap-3">{toolbar?.show && toolbar.leftContent}</div>
-
-        <div className="flex items-center gap-2">
-          {toolbar?.show && toolbar.rightContent}
-
-          <div className="flex items-center gap-1 bg-muted/65 p-0.5 rounded-lg border border-border">
-            <Button
-              variant={density === "small" ? "secondary" : "ghost"}
-              size="icon"
-              className="h-7 w-14 rounded-md p-0"
-              onClick={() => setDensity("small")}
-              title="Xem thu gọn"
-            >
-              <span className="text-[10px] font-bold">Mini</span>
-            </Button>
-            <Button
-              variant={density === "normal" ? "secondary" : "ghost"}
-              size="icon"
-              className="h-7 w-14 rounded-md p-0"
-              onClick={() => setDensity("normal")}
-              title="Xem vừa phải"
-            >
-              <span className="text-xs font-bold">Normal</span>
-            </Button>
-            <Button
-              variant={density === "large" ? "secondary" : "ghost"}
-              size="icon"
-              className="h-7 w-14 rounded-md p-0"
-              onClick={() => setDensity("large")}
-              title="Xem rộng rãi"
-            >
-              <span className="text-sm font-bold">Big</span>
-            </Button>
-          </div>
-
-          {toolbar?.show && toolbar.showRefreshButton && (
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={toolbar.onRefresh}
-              disabled={loading}
-              title={"Làm mới"}
-              className="h-8 w-8"
-            >
-              <RefreshCw size={14} />
-            </Button>
-          )}
-
-          <div className="relative" ref={configRef}>
-            <Button
-              variant="outline"
-              size="icon"
-              className={cn("h-8 w-8", showConfig && "bg-muted")}
-              onClick={() => setShowConfig(!showConfig)}
-              title="Cài đặt hiển thị cột"
-            >
-              <Settings size={14} />
-            </Button>
-
-            {showConfig && (
-              <div className="absolute right-0 mt-1.5 w-56 bg-card border border-border rounded-lg shadow-lg z-50 p-2 max-h-80 overflow-y-auto">
-                <div className="text-xs font-semibold px-2 py-1.5 border-b border-border mb-1.5 text-muted-foreground flex items-center gap-1.5">
-                  <Grid size={12} />
-                  Hiển thị cột
-                </div>
-                {initialColumns.map((col) => (
-                  <label
-                    key={col.field}
-                    className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted/60 rounded-md cursor-pointer text-xs font-medium text-foreground select-none"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={!!visibleColumnsMap[col.field]}
-                      onChange={() => toggleColumnVisibility(col.field)}
-                      className="rounded border-border text-primary focus:ring-primary h-3.5 w-3.5 cursor-pointer"
-                    />
-                    <span>{col.header}</span>
-                  </label>
-                ))}
-              </div>
+        {selectable && (
+          <td className="pl-5" onClick={(e) => e.stopPropagation()}>
+            <Checkbox
+              aria-label="Chọn dòng"
+              checked={isSelected}
+              onCheckedChange={(on) =>
+                setSelectedIds((prev) =>
+                  on ? [...prev, row.id!] : prev.filter((rowId) => rowId !== row.id),
+                )
+              }
+            />
+          </td>
+        )}
+        {visible.map((c, i) => (
+          <td
+            key={c.field}
+            className={cn(
+              "truncate px-2.5 py-1",
+              !selectable && i === 0 && "pl-5",
+              !rowActions.length && i === visible.length - 1 && "pr-5",
+              c.align === "center" && "text-center",
+              c.align === "right" && "text-right tabular-nums",
+              c.mono && "font-mono text-xs",
+              i > 0 && "text-ink-2",
             )}
+          >
+            <Cell column={c} row={row} index={index} />
+          </td>
+        ))}
+        {rowActions.length > 0 && (
+          <td className="pr-4 pl-2" onClick={(e) => e.stopPropagation()}>
+            <RowButtons actions={rowActions} row={row} />
+          </td>
+        )}
+      </tr>
+    );
+  };
+
+  if (card) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        {optionsNode}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className={cn("grid gap-3.5 p-5 pb-2", cardGridClassName)}>
+            {loading
+              ? Array.from({ length: SKELETON_ROWS }, (_, i) => (
+                  <Skeleton key={i} className="h-48 rounded-lg" />
+                ))
+              : data.map((row, i) => (
+                  <Fragment key={row.id ?? i}>
+                    {card(row, <RowButtons actions={rowActions} row={row} />)}
+                  </Fragment>
+                ))}
           </div>
+          {!loading && (
+            <TableFooter
+              unit={unit}
+              shown={data.length}
+              total={total}
+              list={list}
+              note={footnote}
+            />
+          )}
         </div>
       </div>
+    );
+  }
 
-      <div className="w-full overflow-x-auto rounded-xl border border-border bg-card text-card-foreground shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)]">
-        <table
-          className={cn(
-            "w-full border-collapse table-layout-fixed",
-            showGridlines && "divide-y divide-border/60",
-          )}
-          style={tableStyle}
-        >
-          <thead>
-            <tr className="border-b border-border bg-muted/65">
-              {enableSelection && (
-                <th
-                  className={cn(
-                    "w-12 text-center select-none border-r border-border/60 bg-background/30 z-20 shadow-[3px_0_8px_-2px_rgba(0,0,0,0.08)]",
-                    densityCellPadding,
-                  )}
-                  style={{
-                    position: "sticky",
-                    left: 0,
-                    transform: "translate3d(0,0,0)",
-                  }}
-                >
-                  {selectionMode === "multiple" && (
-                    <div className="flex items-center justify-center">
-                      <input
-                        type="checkbox"
-                        onChange={handleSelectAll}
-                        checked={data.length > 0 && selectedRows.length === data.length}
-                        className="rounded-sm border-border bg-transparent text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                      />
-                    </div>
-                  )}
+  const groups = groupBy?.groups
+    .map((g) => ({ ...g, rows: data.filter((r) => groupBy.keyOf(r) === g.key) }))
+    .filter((g) => g.rows.length);
+
+  return (
+    <div className={cn("flex flex-col", scroll === "self" && "min-h-0 flex-1")}>
+      {optionsNode}
+      <div className={cn("overflow-auto", scroll === "self" && "min-h-0 flex-1")}>
+        <table className="w-full table-fixed border-collapse" style={{ minWidth }}>
+          <colgroup>
+            {selectable && <col style={{ width: 52 }} />}
+            {visible.map((c) => (
+              <col key={c.field} style={{ width: c.width ?? DEFAULT_WIDTH }} />
+            ))}
+            {rowActions.length > 0 && <col style={{ width: actionsWidth }} />}
+          </colgroup>
+          <thead className="sticky top-0 z-10">
+            <tr className="h-[34px] bg-surface-2 text-xs text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
+              {selectable && (
+                <th className="pl-5 text-left">
+                  <Checkbox
+                    aria-label="Chọn cả trang"
+                    checked={
+                      !selected.length
+                        ? false
+                        : selected.length === data.length
+                          ? true
+                          : "indeterminate"
+                    }
+                    onCheckedChange={(on) =>
+                      setSelectedIds(on === true ? data.flatMap((r) => r.id ?? []) : [])
+                    }
+                  />
                 </th>
               )}
-
-              {showIndexList && (
+              {visible.map((c, i) => (
                 <th
+                  key={c.field}
                   className={cn(
-                    "w-14 text-center select-none border-r border-border/60 bg-background/30 z-20 shadow-[3px_0_8px_-2px_rgba(0,0,0,0.08)]",
-                    densityCellPadding,
+                    "truncate px-2.5 text-left font-medium",
+                    !selectable && i === 0 && "pl-5",
+                    !rowActions.length && i === visible.length - 1 && "pr-5",
+                    c.align === "center" && "text-center",
+                    c.align === "right" && "text-right",
                   )}
-                  style={{
-                    position: "sticky",
-                    left: enableSelection ? 48 : 0,
-                    transform: "translate3d(0,0,0)",
-                  }}
                 >
-                  STT
+                  {c.header}
                 </th>
-              )}
-
-              {visibleColumns.map((col) => {
-                const isLeftFrozen = col.frozen && col.alignFrozen !== "right";
-                const width = columnWidths[col.field] || Number(col.width) || 150;
-
-                return (
-                  <th
-                    key={col.field}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, col.field)}
-                    onDragOver={(e) => handleDragOver(e, col.field)}
-                    onDrop={() => handleDrop(col.field)}
-                    onClick={() => handleSortClick(col.field, col.sortable)}
-                    style={{
-                      width,
-                      textAlign: getColumnAlign(col),
-                      position: isLeftFrozen ? "sticky" : undefined,
-                      left: isLeftFrozen ? leftStickyOffsets[col.field] : undefined,
-                      transform: isLeftFrozen ? "translate3d(0,0,0)" : undefined,
-                      ...col.headerStyle,
-                    }}
-                    className={cn(
-                      "font-semibold text-foreground select-none border-r border-border/60 last:border-r-0 relative group transition-colors duration-150",
-                      col.sortable && "cursor-pointer hover:bg-muted/75",
-                      isLeftFrozen &&
-                        "z-20 bg-background/30 backdrop-blur-sm shadow-[3px_0_8px_-2px_rgba(0,0,0,0.08)]",
-                      draggedField === col.field && "opacity-40 bg-muted/10",
-                      densityCellPadding,
-                    )}
-                  >
-                    <div className="flex flex-col gap-1 min-w-0">
-                      <div
-                        className={cn(
-                          "flex items-center gap-1.5",
-                          getJustifyClass(getColumnAlign(col)),
-                        )}
-                      >
-                        <Menu
-                          size={10}
-                          className="text-muted-foreground/30 opacity-0 group-hover:opacity-100 cursor-grab shrink-0 transition-opacity"
-                        />
-                        <span className="truncate">{col.header}</span>
-                        {col.sortable && (
-                          <span className="opacity-40 shrink-0">
-                            {sortField === col.field && sortOrder === 1 ? (
-                              <ArrowUp size={10} className="opacity-100 text-primary" />
-                            ) : sortField === col.field && sortOrder === -1 ? (
-                              <ArrowDown size={10} className="opacity-100 text-primary" />
-                            ) : (
-                              <ArrowUpDown size={10} />
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {col.resizable !== false && (
-                      <div
-                        onMouseDown={(e) => handleResizeStart(e, col.field, width)}
-                        onClick={(e) => e.stopPropagation()}
-                        className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-primary/40 hover:w-1.5 active:bg-primary z-30 transition-all duration-150"
-                      />
-                    )}
-                  </th>
-                );
-              })}
-
+              ))}
               {rowActions.length > 0 && (
-                <th
-                  style={{
-                    width: rowActionsWidth,
-                    position: rowActionsFrozen ? "sticky" : undefined,
-                    right: rowActionsFrozen ? 0 : undefined,
-                    transform: rowActionsFrozen ? "translate3d(0,0,0)" : undefined,
-                  }}
-                  className={cn(
-                    "font-semibold text-muted-foreground text-center border-l border-border bg-muted/20 z-20",
-                    rowActionsFrozen &&
-                      "right-0 bg-background/30 backdrop-blur-sm shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.1)]",
-                    densityCellPadding,
-                  )}
-                >
-                  {"Hành động"}
+                <th>
+                  <span className="sr-only">Thao tác</span>
                 </th>
               )}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td
-                  colSpan={
-                    visibleColumns.length +
-                    (enableSelection ? 1 : 0) +
-                    (showIndexList ? 1 : 0) +
-                    (rowActions.length > 0 ? 1 : 0)
-                  }
-                  className="p-12 text-center"
-                >
-                  <div className="flex justify-center items-center gap-3">
-                    <LoadingScreen />
-                  </div>
-                </td>
-              </tr>
-            ) : displayData.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={
-                    visibleColumns.length +
-                    (enableSelection ? 1 : 0) +
-                    (showIndexList ? 1 : 0) +
-                    (rowActions.length > 0 ? 1 : 0)
-                  }
-                  className="p-12 text-center"
-                >
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <Inbox size={32} className="text-muted-foreground/60" />
-                    <span className="text-slate-400 text-sm font-medium">
-                      {emptyText || "Không có dữ liệu"}
-                    </span>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              displayData.map((rowData, rowIndex) => (
-                <tr
-                  key={rowData[dataKey] || rowIndex}
-                  onClick={() => onRowClick?.({ data: rowData })}
-                  className={cn(
-                    "border-b border-border/60 hover:bg-muted/30 transition-all duration-150 cursor-pointer",
-                    stripedRows && rowIndex % 2 === 1 && "bg-muted/15",
-                  )}
-                >
-                  {enableSelection && (
-                    <td
-                      className={cn(
-                        "text-center border-r border-border/60 bg-background/30 z-10 shadow-[3px_0_8px_-2px_rgba(0,0,0,0.08)]",
-                        densityCellPadding,
-                      )}
-                      style={{
-                        position: "sticky",
-                        left: 0,
-                        transform: "translate3d(0,0,0)",
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="flex items-center justify-center">
-                        <input
-                          type="checkbox"
-                          checked={isRowSelected(rowData)}
-                          onChange={(e) => handleSelectRow(rowData, e.target.checked)}
-                          className="rounded-sm border-border bg-transparent text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-                        />
-                      </div>
-                    </td>
-                  )}
-
-                  {showIndexList && (
-                    <td
-                      className={cn(
-                        "text-center border-r border-border/60 bg-background/30 z-10 shadow-[3px_0_8px_-2px_rgba(0,0,0,0.08)]",
-                        densityCellPadding,
-                      )}
-                      style={{
-                        position: "sticky",
-                        left: enableSelection ? 48 : 0,
-                        transform: "translate3d(0,0,0)",
-                      }}
-                    >
-                      {pagination ? (pagination.current - 1) * rows + rowIndex + 1 : rowIndex + 1}
-                    </td>
-                  )}
-
-                  {visibleColumns.map((col) => {
-                    const isLeftFrozen = col.frozen && col.alignFrozen !== "right";
-                    return (
-                      <td
-                        key={col.field}
-                        style={{
-                          textAlign: getColumnAlign(col),
-                          position: isLeftFrozen ? "sticky" : undefined,
-                          left: isLeftFrozen ? leftStickyOffsets[col.field] : undefined,
-                          transform: isLeftFrozen ? "translate3d(0,0,0)" : undefined,
-                          ...col.bodyStyle,
-                        }}
-                        className={cn(
-                          "border-r border-border/50 last:border-r-0 truncate transition-all duration-150",
-                          isLeftFrozen &&
-                            "z-10 bg-background/40 backdrop-blur-sm shadow-[3px_0_8px_-2px_rgba(0,0,0,0.08)]",
-                          densityCellPadding,
-                        )}
-                      >
-                        {renderColumnCell(col, rowData, rowIndex)}
+              <SkeletonRows columns={visible.length} extra={colSpan - visible.length} />
+            ) : groups ? (
+              groups.map((g) => {
+                const isClosed = collapsed.includes(g.key);
+                return (
+                  <Fragment key={g.key}>
+                    <tr className="h-9 border-b border-border bg-surface-2">
+                      <td colSpan={colSpan} className="px-4">
+                        <button
+                          type="button"
+                          aria-expanded={!isClosed}
+                          onClick={() =>
+                            setCollapsed((prev) =>
+                              isClosed ? prev.filter((k) => k !== g.key) : [...prev, g.key],
+                            )
+                          }
+                          className="flex items-center gap-2 font-semibold"
+                        >
+                          <ChevronDown
+                            className={cn(
+                              "size-3.5 text-muted-foreground transition-transform",
+                              isClosed && "-rotate-90",
+                            )}
+                          />
+                          {g.tone && (
+                            <span className={cn("size-2 rounded-full", toneDot[g.tone])} />
+                          )}
+                          {g.name}
+                          <span className="font-normal text-muted-foreground">{g.rows.length}</span>
+                        </button>
                       </td>
-                    );
-                  })}
-
-                  {rowActions.length > 0 && (
-                    <td
-                      style={{
-                        position: rowActionsFrozen ? "sticky" : undefined,
-                        right: rowActionsFrozen ? 0 : undefined,
-                        transform: rowActionsFrozen ? "translate3d(0,0,0)" : undefined,
-                        ...rowActionsStyle,
-                      }}
-                      className={cn(
-                        "text-center border-l border-border bg-background/30 backdrop-blur-sm z-10",
-                        rowActionsFrozen &&
-                          "right-0 bg-background/30 backdrop-blur-sm shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.1)]",
-                        densityCellPadding,
-                      )}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="flex items-center justify-center gap-1">
-                        {rowActions
-                          .filter((action) => isActionVisible(action, rowData))
-                          .map((action, actionIndex) => {
-                            const disabled = isActionDisabled(action, rowData);
-                            const loadingState = isActionLoading(action, rowData);
-
-                            const colorClass = (() => {
-                              switch (action.severity) {
-                                case "success":
-                                  return "text-emerald-500/70 border-emerald-500/20 hover:bg-emerald-500/10 hover:text-emerald-500";
-                                case "info":
-                                  return "text-sky-500/70 border-sky-500/20 hover:bg-sky-500/10 hover:text-sky-500";
-                                case "warning":
-                                  return "text-amber-500/70 border-amber-500/20 hover:bg-amber-500/10 hover:text-amber-550";
-                                case "danger":
-                                  return "text-red-500/70 border-red-500/20 hover:bg-red-500/10 hover:text-red-500";
-                                case "secondary":
-                                  return "text-muted-foreground/70 border-muted-foreground/20 hover:bg-muted-foreground/10 hover:text-muted-foreground";
-                                default:
-                                  return "text-blue-500/70 border-blue-500/20 hover:bg-blue-500/10 hover:text-blue-500";
-                              }
-                            })();
-
-                            return (
-                              <button
-                                key={action.key || actionIndex}
-                                disabled={disabled || loadingState}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  action.onClick?.(rowData, rowIndex);
-                                }}
-                                title={action.tooltip || undefined}
-                                className={cn(
-                                  "w-6.5 h-6.5 flex items-center justify-center border rounded transition-colors",
-                                  colorClass,
-                                  (disabled || loadingState) && "opacity-55 cursor-not-allowed",
-                                )}
-                              >
-                                {loadingState ? (
-                                  <Loader2 size={11} className="animate-spin" />
-                                ) : typeof action.icon === "string" ? (
-                                  <i className={cn("text-xs", action.icon)} />
-                                ) : (
-                                  action.icon
-                                )}
-                              </button>
-                            );
-                          })}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))
+                    </tr>
+                    {!isClosed && g.rows.map(renderRow)}
+                  </Fragment>
+                );
+              })
+            ) : (
+              data.map(renderRow)
             )}
           </tbody>
         </table>
+        {!loading && (
+          <TableFooter unit={unit} shown={data.length} total={total} list={list} note={footnote} />
+        )}
       </div>
+      {selected.length > 0 && (
+        <BulkBar
+          count={selected.length}
+          actions={bulkActions}
+          busy={busy}
+          onRun={runBulk}
+          onClear={() => setSelectedIds([])}
+        />
+      )}
+    </div>
+  );
+}
 
-      {pagination && !loading && data.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4 px-1">
-          <div className="text-xs text-muted-foreground font-medium">
-            Hiển thị {(pagination.current - 1) * rows + 1} -{" "}
-            {Math.min(pagination.current * rows, pagination.total)} của {pagination.total} bản ghi
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Số dòng:</span>
-              <Combobox
-                items={enumData.PAGE.LST_PAGESIZE.map((size: number) => ({
-                  value: String(size),
-                  label: String(size),
-                }))}
-                value={{ value: String(rows), label: String(rows) }}
-                onValueChange={(item: { value: string; label: string } | null) => {
-                  if (item) handlePageSizeChange(Number(item.value));
-                }}
-                itemToStringLabel={(item: { value: string; label: string }) => item.label}
-                isItemEqualToValue={(
-                  a: { value: string; label: string },
-                  b: { value: string; label: string },
-                ) => a.value === b.value}
-              >
-                <ComboboxInput className="w-16 h-8" showTrigger />
-                <ComboboxContent side="top" align="start">
-                  <ComboboxList>
-                    <ComboboxCollection>
-                      {(item: { value: string; label: string }) => (
-                        <ComboboxItem key={item.value} value={item}>
-                          {item.label}
-                        </ComboboxItem>
-                      )}
-                    </ComboboxCollection>
-                  </ComboboxList>
-                </ComboboxContent>
-              </Combobox>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8"
-                onClick={() => handlePageChange(pagination.current - 1)}
-                disabled={pagination.current === 1}
-              >
-                Trước
-              </Button>
-              <span className="text-xs font-semibold px-3">
-                {pagination.current} / {Math.ceil(pagination.total / rows)}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8"
-                onClick={() => handlePageChange(pagination.current + 1)}
-                disabled={pagination.current >= Math.ceil(pagination.total / rows)}
-              >
-                Sau
-              </Button>
-            </div>
-          </div>
+function Cell<T>({ column, row, index }: { column: TableColumn<T>; row: T; index: number }) {
+  if (column.body) return column.body(row, index);
+  const value = (row as Record<string, unknown>)[column.field];
+  if (value === undefined || value === null || value === "")
+    return <span className="text-muted-foreground">Chưa có</span>;
+  if (column.type === "date") return formatDate(value as string, "DD/MM/YYYY");
+  if (column.type === "datetime") return formatDateTime(value as string, "DD/MM/YYYY HH:mm");
+  return String(value);
+}
+
+function RowButtons<T>({ actions, row }: { actions: RowAction<T>[]; row: T }) {
+  const usable = actions.filter((a) => a.visible?.(row) ?? true);
+  const primary = usable.filter((a) => a.primary);
+  const menu = usable.filter((a) => !a.primary);
+  const safe = menu.filter((a) => !a.destructive);
+  const danger = menu.filter((a) => a.destructive);
+
+  const item = (a: RowAction<T>) => (
+    <DropdownMenuItem
+      key={a.key}
+      variant={a.destructive ? "destructive" : "default"}
+      disabled={a.disabled?.(row)}
+      onSelect={() => a.onClick(row)}
+    >
+      <a.icon />
+      {a.label}
+    </DropdownMenuItem>
+  );
+
+  return (
+    <div className="flex items-center justify-end gap-1.5">
+      {primary.map((a) => (
+        <Button
+          key={a.key}
+          size="sm"
+          variant={
+            a.primary === "ghost" ? "ghost" : a.destructive ? "destructive-outline" : "outline"
+          }
+          disabled={a.disabled?.(row)}
+          onClick={() => a.onClick(row)}
+        >
+          {a.primary !== "ghost" && <a.icon />}
+          {a.label}
+        </Button>
+      ))}
+      {menu.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Thao tác khác">
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            {safe.map(item)}
+            {safe.length > 0 && danger.length > 0 && <DropdownMenuSeparator />}
+            {danger.map(item)}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+}
+
+function SkeletonRows({ columns, extra }: { columns: number; extra: number }) {
+  return Array.from({ length: SKELETON_ROWS }, (_, r) => (
+    <tr key={r} className="h-[47px] border-b border-border">
+      {Array.from({ length: columns }, (_, c) => (
+        <td key={c} className={cn("px-2.5", c === 0 && "pl-5")}>
+          <div
+            className="h-2 animate-pulse rounded-full bg-muted"
+            style={{ width: `${c === 0 ? 55 + ((r * 17) % 35) : 60}%` }}
+          />
+        </td>
+      ))}
+      {extra > 0 && <td colSpan={extra} />}
+    </tr>
+  ));
+}
+
+function TableFooter({
+  unit,
+  shown,
+  total,
+  list,
+  note,
+}: {
+  unit: string;
+  shown: number;
+  total: number;
+  list?: { page: number; pageSize: number; setPage: (page: number) => void };
+  note?: ReactNode;
+}) {
+  const pages = list ? Math.max(1, Math.ceil(total / list.pageSize)) : 1;
+  return (
+    <div className="sticky left-0 flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs text-muted-foreground">
+      <span>
+        {shown < total ? `${shown} trên ${total}` : total} {unit}
+        {note && <span className="ml-3">{note}</span>}
+      </span>
+      {list && pages > 1 && (
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Trang trước"
+            disabled={list.page <= 1}
+            onClick={() => list.setPage(list.page - 1)}
+          >
+            <ChevronLeft />
+          </Button>
+          <span>
+            Trang {list.page} trên {pages}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Trang sau"
+            disabled={list.page >= pages}
+            onClick={() => list.setPage(list.page + 1)}
+          >
+            <ChevronRight />
+          </Button>
         </div>
       )}
     </div>
   );
 }
 
-export default TableCustom;
+function BulkBar<T>({
+  count,
+  actions,
+  busy,
+  onRun,
+  onClear,
+}: {
+  count: number;
+  actions: BulkAction<T>[];
+  busy: boolean;
+  onRun: (action: BulkAction<T>) => void;
+  onClear: () => void;
+}) {
+  return (
+    <div
+      role="toolbar"
+      aria-label="Thao tác với các dòng đã chọn"
+      className="absolute bottom-6 left-1/2 z-20 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-popover py-2 pr-2 pl-3.5 shadow-pop"
+    >
+      <span className="mr-1.5 font-medium">Đã chọn {count}</span>
+      {actions.map((a) => (
+        <Button
+          key={a.key}
+          size="sm"
+          variant={a.destructive ? "destructive-outline" : "outline"}
+          disabled={busy}
+          onClick={() => onRun(a)}
+        >
+          <a.icon />
+          {a.label}
+        </Button>
+      ))}
+      <Button variant="ghost" size="icon-sm" aria-label="Bỏ chọn" onClick={onClear}>
+        <X />
+      </Button>
+    </div>
+  );
+}
+
+function TableOptions<T>({
+  columns,
+  isHidden,
+  toggleColumn,
+  pageSize,
+  setPageSize,
+  onRefresh,
+}: {
+  columns: TableColumn<T>[];
+  isHidden: (c: TableColumn<T>) => boolean;
+  toggleColumn: (field: string, hide: boolean) => void;
+  pageSize?: number;
+  setPageSize?: (size: number) => void;
+  onRefresh?: () => unknown;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="icon-sm" aria-label="Tuỳ chọn hiển thị">
+          <SlidersHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        {onRefresh && (
+          <>
+            <DropdownMenuItem onSelect={() => void onRefresh()}>
+              <RefreshCw />
+              Làm mới
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuLabel>Cột hiển thị</DropdownMenuLabel>
+        {columns.slice(1).map((c) => (
+          <DropdownMenuCheckboxItem
+            key={c.field}
+            checked={!isHidden(c)}
+            onCheckedChange={(on) => toggleColumn(c.field, !on)}
+            onSelect={(e) => e.preventDefault()}
+          >
+            {c.header}
+          </DropdownMenuCheckboxItem>
+        ))}
+        {pageSize && setPageSize && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Số dòng mỗi trang</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={String(pageSize)}
+              onValueChange={(v) => setPageSize(Number(v))}
+            >
+              {PAGE_SIZES.map((size) => (
+                <DropdownMenuRadioItem key={size} value={String(size)}>
+                  {size}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

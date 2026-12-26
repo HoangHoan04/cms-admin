@@ -1,366 +1,177 @@
-import { Favicon, Logo, LogoDark } from "@/assets/icons";
 import { ROUTES } from "@/common/constants";
-import { menuItems, type MenuItem } from "@/config/menu";
+import { LogoMark } from "@/components/common/Logo";
+import { initialsOf } from "@/components/common/PersonAvatar";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { findMenuItem, type MenuItem, type MenuSection } from "@/config/menu";
+import { useAttention } from "@/hooks/attention";
+import { useMenuSections } from "@/hooks/permission";
 import { cn } from "@/lib/utils";
-import { useUser, useUserPermissions } from "@/store/authStore";
+import { useUser } from "@/store/authStore";
+import { useCommandPalette } from "@/store/commandPaletteStore";
 import useDashboardStore from "@/store/dashboardStore";
-import { ChevronDown, ChevronRight, LayoutGrid } from "lucide-react";
-import React, { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useMobileNav } from "@/store/mobileNavStore";
+import { Search } from "lucide-react";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import HelpMenu from "./HelpMenu";
+import NotificationMenu from "./NotificationMenu";
+import UserMenu from "./UserMenu";
 
-export const AppSidebar: React.FC = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const settings = useDashboardStore((state) => state.settings);
-  const addTab = useDashboardStore((state) => state.addTab);
+export default function AppSidebar() {
+  const { pathname } = useLocation();
+  const { open, setOpen } = useMobileNav();
 
-  const currentUser = useUser();
-  const userPermissions = useUserPermissions();
-  const isAdmin = currentUser?.isAdmin;
+  useEffect(() => setOpen(false), [pathname, setOpen]);
 
-  const filteredMenuItems = useMemo(() => {
-    if (isAdmin) return menuItems;
-    const allowedPaths = new Set<string>();
-    userPermissions.forEach((perm) => {
-      if (perm.checked && perm.pathWebs) {
-        perm.pathWebs.forEach((p: string) => {
-          if (p) allowedPaths.add(p);
-        });
-      }
-    });
-    const filterItem = (item: MenuItem): MenuItem | null => {
-      if (item.path && allowedPaths.has(item.path)) return item;
-      if (item.children) {
-        const filteredChildren = item.children.map(filterItem).filter(Boolean) as MenuItem[];
-        if (filteredChildren.length > 0) {
-          return { ...item, children: filteredChildren };
-        }
-      }
-      if (item.path && !item.children) return null;
-      if (!item.path && (!item.children || item.children.length === 0)) return null;
-      return null;
-    };
-    return menuItems.map(filterItem).filter(Boolean) as MenuItem[];
-  }, [isAdmin, userPermissions]);
-
-  const isCollapsed = settings.collapseSidebar;
-  const isRTL = settings.layoutMode === "RTL";
-  const isTwoColumn = settings.layoutMode === "two column";
-
-  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
-  const [activeParentId, setActiveParentId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const path = location.pathname;
-    menuItems.forEach((item) => {
-      if (item.children?.some((child) => child.path === path)) {
-        if (isTwoColumn) setActiveParentId(item.id);
-        else setOpenMenus((prev) => ({ ...prev, [item.id]: true }));
-      }
-    });
-  }, [location.pathname, isTwoColumn]);
-
-  if (!settings.showSidebar) return null;
-
-  const getEffectiveTheme = (): "light" | "dark" => {
-    if (settings.theme === "dark") return "dark";
-    if (settings.theme === "light") return "light";
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  };
-  const effectiveTheme = getEffectiveTheme();
-
-  const sidebarBg =
-    effectiveTheme === "dark"
-      ? (settings.sidebarColorDark ?? "#1c1c1c")
-      : (settings.sidebarColorLight ?? "#ffffff");
-
-  const logo = effectiveTheme === "dark" ? LogoDark : Logo;
-
-  const isSidebarDarkBg = (() => {
-    if (!sidebarBg || typeof sidebarBg !== "string") return effectiveTheme === "dark";
-    const hex = sidebarBg.replace("#", "");
-    if (hex.length === 6) {
-      const r = parseInt(hex.slice(0, 2), 16);
-      const g = parseInt(hex.slice(2, 4), 16);
-      const b = parseInt(hex.slice(4, 6), 16);
-      return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
-    }
-    return effectiveTheme === "dark";
-  })();
-  const sidebarColor = isSidebarDarkBg ? "#ffffff" : "inherit";
-  if (isTwoColumn) {
-    const handleIconClick = (item: any) => {
-      if (item.children && item.children.length > 0) {
-        setActiveParentId((prev) => (prev === item.id ? null : item.id));
-      } else {
-        setActiveParentId(null);
-        addTab({
-          id: item.id,
-          path: item.path,
-          label: item.label,
-        });
-        navigate(item.path);
-      }
-    };
-    const handleChildClick = (child: any) => {
-      addTab({
-        id: child.id,
-        path: child.path,
-        label: child.label,
-      });
-      navigate(child.path);
-    };
-    const activeParent = menuItems.find((item) => item.id === activeParentId);
-    const isCol2Open = !!activeParent;
-
-    return (
-      <div
-        style={{ background: sidebarBg, color: sidebarColor }}
-        className={cn(
-          "h-full flex flex-row shrink-0 border-r border-border z-20 transition-all duration-300",
-          isRTL ? "border-l border-r-0 flex-row-reverse" : "",
-        )}
-      >
-        <div className="w-15 shrink-0 flex flex-col h-full overflow-hidden">
-          <div
-            onClick={() => navigate(ROUTES.MAIN.HOME.path)}
-            className="h-16 flex items-center justify-center shrink-0 border-b border-border/20 cursor-pointer"
-          >
-            <div className="size-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-black shadow-md hover:scale-105 active:scale-95 transition-transform duration-200">
-              <LayoutGrid className="size-5 animate-pulse" />
-            </div>
-          </div>
-          <div className="flex-1 overflow-y-auto no-scrollbar">
-            <div className="flex flex-col items-center gap-1 py-3 px-2">
-              {filteredMenuItems.map((item) => {
-                const Icon = item.icon;
-                const label = item.label || item.id;
-                const highlighted =
-                  activeParentId === item.id ||
-                  item.children?.some((c) => location.pathname === c.path) ||
-                  location.pathname === item.path;
-                return (
-                  <div key={item.id} className="relative group w-full">
-                    <button
-                      onClick={() => handleIconClick(item)}
-                      className={cn(
-                        "w-full h-10 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer",
-                        highlighted
-                          ? "bg-primary text-primary-foreground shadow-md"
-                          : "hover:bg-white/10",
-                      )}
-                    >
-                      {Icon && <Icon className="size-4.5 shrink-0" />}
-                    </button>
-                    <div
-                      className={cn(
-                        "pointer-events-none absolute top-1/2 -translate-y-1/2 z-999 bg-popover text-popover-foreground text-xs font-medium px-2.5 py-1.5 rounded-lg shadow-lg border border-border opacity-0 group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap",
-                        isRTL ? "right-full mr-2" : "left-full ml-2",
-                      )}
-                    >
-                      {label}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-        <div
-          className={cn(
-            "h-full flex flex-col overflow-hidden transition-all duration-300 ease-in-out",
-            isCol2Open ? "w-46.25 opacity-100" : "w-0 opacity-0",
-          )}
-          style={{
-            background: sidebarBg,
-            borderRight: isCol2Open ? "1px solid rgba(255,255,255,0.1)" : "none",
-          }}
-        >
-          {activeParent && (
-            <>
-              <div className="h-16 flex items-center px-4 border-b border-border/20 shrink-0 gap-2">
-                {activeParent.icon && <activeParent.icon className="size-4 shrink-0 opacity-70" />}
-                <span className="text-xs font-bold uppercase tracking-widest opacity-60 truncate">
-                  {activeParent.label || activeParent.id}
-                </span>
-              </div>
-              <div className="flex-1 overflow-y-auto no-scrollbar p-2">
-                <div className="space-y-0.5">
-                  {activeParent.path && (
-                    <button
-                      onClick={() => handleChildClick(activeParent)}
-                      className={cn(
-                        "w-full flex items-center gap-2.5 rounded-lg py-2 px-3 text-xs font-medium cursor-pointer transition-all duration-200",
-                        location.pathname === activeParent.path
-                          ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                          : "hover:bg-white/10",
-                      )}
-                    >
-                      {activeParent.icon && <activeParent.icon className="size-3.5 shrink-0" />}
-                      <span className="truncate">{activeParent.label || activeParent.id}</span>
-                    </button>
-                  )}
-                  {activeParent.path &&
-                    activeParent.children &&
-                    activeParent.children.length > 0 && (
-                      <div className="border-t border-white/10 my-1.5 mx-1" />
-                    )}
-                  {activeParent.children?.map((child) => {
-                    const ChildIcon = child.icon;
-                    const childLabel = child.label || child.id;
-                    const isChildActive = location.pathname === child.path;
-                    return (
-                      <button
-                        key={child.id}
-                        onClick={() => handleChildClick(child)}
-                        className={cn(
-                          "w-full flex items-center gap-2.5 rounded-lg py-2 px-3 text-xs font-medium cursor-pointer transition-all duration-200",
-                          isChildActive
-                            ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                            : "hover:bg-white/10",
-                        )}
-                      >
-                        {ChildIcon && <ChildIcon className="size-3.5 shrink-0" />}
-                        <span className="truncate">{childLabel}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  const handleMenuClick = (item: any) => {
-    if (item.children && item.children.length > 0) {
-      setOpenMenus((prev) => {
-        const isOpen = !!prev[item.id];
-        if (settings.accordionMenu) return { [item.id]: !isOpen };
-        return { ...prev, [item.id]: !isOpen };
-      });
-    } else {
-      addTab({
-        id: item.id,
-        path: item.path,
-        label: item.label,
-      });
-      navigate(item.path);
-    }
-  };
-
-  const renderMenuItem = (item: any, isSub = false) => {
-    if (item.isGroup) {
-      const groupLabel = item.groupName || item.groupName;
-      return (
-        <div
-          key={item.groupName}
-          className="pt-4 pb-1 px-4 font-bold text-muted-foreground/90 select-none"
-        >
-          {!isCollapsed ? (
-            <small className="text-[10px] lowercase"> {groupLabel}</small>
-          ) : (
-            <div className="h-px w-6 bg-border/20 mx-auto mt-2"></div>
-          )}
-        </div>
-      );
-    }
-    const isActive = location.pathname === item.path;
-    const isSubActive =
-      item.children && item.children.some((child: any) => location.pathname === child.path);
-    const isOpen = !!openMenus[item.id];
-    const Icon = item.icon;
-    const label = item.label || item.id;
-    return (
-      <div key={item.id} className="w-full relative group">
-        <button
-          onClick={() => handleMenuClick(item)}
-          className={cn(
-            "w-full flex items-center justify-between rounded-lg font-medium transition-all duration-200 select-none mb-1 cursor-pointer",
-            isCollapsed
-              ? "justify-center p-2.5"
-              : isSub
-                ? "pl-8 pr-4 py-2.5 text-[13px]"
-                : "px-5 py-2.5 text-[13px]",
-            isActive || isSubActive
-              ? "bg-primary/10 font-semibold text-primary"
-              : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
-          )}
-        >
-          <div className="flex items-center gap-3 overflow-hidden">
-            {Icon && (
-              <Icon
-                className={cn(
-                  "size-4.5 shrink-0 transition-transform duration-200",
-                  isActive || isSubActive ? "text-primary" : "",
-                )}
-              />
-            )}
-            {!isCollapsed && <span className="truncate">{label}</span>}
-          </div>
-          {!isCollapsed && item.children && item.children.length > 0 && (
-            <div>
-              {isOpen ? (
-                <ChevronDown className="size-4 opacity-70" />
-              ) : (
-                <ChevronRight className={cn("size-4 opacity-70", isRTL && "rotate-180")} />
-              )}
-            </div>
-          )}
-        </button>
-        {!isCollapsed && item.children && item.children.length > 0 && isOpen && (
-          <div className="mt-1 ml-4 flex flex-col border-l border-border transition-all duration-300">
-            {item.children.map((child: any) => renderMenuItem(child, true))}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const currentWidth = isCollapsed ? settings.sidebarCollapsedWidth : settings.sidebarWidth;
   return (
-    <aside
-      style={{
-        width: `${currentWidth}px`,
-        background: sidebarBg,
-        color: sidebarColor,
-      }}
+    <>
+      <div className="flex shrink-0 max-lg:hidden">
+        <NavContent />
+      </div>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="left" showCloseButton={false} className="w-auto! flex-row bg-app">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <NavContent forceExpanded />
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+function NavContent({ forceExpanded }: { forceExpanded?: boolean }) {
+  const { pathname } = useLocation();
+  const sections = useMenuSections();
+  const collapsed = useDashboardStore((s) => s.settings.collapseSidebar) && !forceExpanded;
+  const current = findMenuItem(pathname, sections);
+  const section = current?.section ?? sections[0];
+  const attention = useAttention();
+
+  const badges: Record<string, number> = {
+    [ROUTES.MAIN.CAMPAIGN_MANAGER.children.PLAYLIST_MANAGER.key]: attention.pendingPlaylists,
+    [ROUTES.MAIN.DEVICE_MANAGER.children.DEVICE_PENDING.key]: attention.pendingDevices,
+  };
+
+  return (
+    <>
+      <nav aria-label="Khu vực" className="flex w-16 shrink-0 flex-col items-center py-3">
+        <Link to="/" aria-label="Ledio, về trang Tổng quan" className="mb-4 rounded-md p-0.5">
+          <LogoMark className="size-7" />
+        </Link>
+        <div className="flex flex-col gap-1">
+          {sections.map((s) => (
+            <RailLink key={s.id} section={s} active={s.id === section?.id} />
+          ))}
+        </div>
+        <div className="mt-auto flex flex-col items-center gap-2">
+          <HelpMenu />
+          <NotificationMenu items={attention.items} />
+          <UserMenu />
+        </div>
+      </nav>
+
+      {!collapsed && section && (
+        <aside className="flex w-[220px] shrink-0 flex-col gap-2 py-2 pr-2">
+          <CompanyLabel />
+          <SearchButton />
+          <nav
+            aria-label={section.label}
+            className="no-scrollbar -mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-2"
+          >
+            {section.groups.map((group, i) => (
+              <div key={group.label ?? i} className="flex flex-col gap-px">
+                {group.label && (
+                  <h2 className="mt-3 flex h-7 items-center px-2 text-xs font-medium text-muted-foreground">
+                    {group.label}
+                  </h2>
+                )}
+                {group.items.map((it) => (
+                  <SidebarLink
+                    key={it.id}
+                    item={it}
+                    badge={badges[it.id]}
+                    active={it.id === current?.item.id}
+                  />
+                ))}
+              </div>
+            ))}
+          </nav>
+        </aside>
+      )}
+    </>
+  );
+}
+
+function RailLink({ section, active }: { section: MenuSection; active: boolean }) {
+  const Icon = section.icon;
+  return (
+    <Link
+      to={section.groups[0].items[0].path}
+      aria-current={active ? "true" : undefined}
       className={cn(
-        "h-screen border-r border-border shrink-0 select-none transition-all duration-300 flex flex-col z-20 overflow-hidden",
-        isRTL ? "border-l border-r-0" : "",
+        "flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] leading-4",
+        active
+          ? "bg-selected font-medium text-foreground"
+          : "text-muted-foreground hover:text-foreground",
       )}
     >
-      <div
-        className={cn(
-          "flex items-center justify-center h-20 shrink-0 transition-all duration-300 gap-3 border-b border-border/10 select-none",
-          isCollapsed ? "justify-center px-2" : "px-5",
-        )}
-      >
-        {isCollapsed && (
-          <div
-            className="flex flex-col truncate cursor-pointer select-none"
-            onClick={() => navigate(ROUTES.MAIN.HOME.path)}
-          >
-            <img src={Favicon} alt="Logo" className="h-6 w-auto" />
-          </div>
-        )}
-
-        {!isCollapsed && (
-          <div
-            className="flex flex-col justify-center items-center truncate cursor-pointer select-none"
-            onClick={() => navigate(ROUTES.MAIN.HOME.path)}
-          >
-            <img src={logo} alt="Logo" className="h-8 w-auto" />
-          </div>
-        )}
-      </div>
-      <div className="flex-1 overflow-y-auto no-scrollbar p-2">
-        <div className="space-y-0.5">{filteredMenuItems.map((item) => renderMenuItem(item))}</div>
-      </div>
-    </aside>
+      <Icon className={cn("size-[18px]", active && "text-brand-ink")} strokeWidth={1.75} />
+      {section.label}
+    </Link>
   );
-};
+}
 
-export default AppSidebar;
+function SidebarLink({ item, badge, active }: { item: MenuItem; badge?: number; active: boolean }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      to={item.path}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-[30px] shrink-0 items-center gap-2.5 rounded-md px-2 font-medium",
+        active ? "bg-selected text-foreground" : "text-ink-2 hover:bg-selected/60",
+      )}
+    >
+      <Icon
+        className={cn("size-4 shrink-0", active ? "text-brand-ink" : "text-muted-foreground")}
+        strokeWidth={1.75}
+      />
+      <span className="truncate">{item.label}</span>
+      {!!badge && (
+        <span className="ml-auto rounded-sm bg-brand-soft px-1.5 text-[11px] leading-[18px] font-semibold text-brand-ink">
+          {badge}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+function CompanyLabel() {
+  const user = useUser();
+  const custom = useDashboardStore((s) => s.settings.companyName);
+  const name = custom || user?.company?.name || "Ledio";
+  return (
+    <div className="flex h-9 items-center gap-2 px-2">
+      <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-sm bg-foreground px-1 text-[10px] font-semibold text-background">
+        {initialsOf(name)}
+      </span>
+      <span className="truncate font-semibold" title={name}>
+        {name}
+      </span>
+    </div>
+  );
+}
+
+function SearchButton() {
+  const openPalette = useCommandPalette((s) => s.setOpen);
+  return (
+    <button
+      type="button"
+      onClick={() => openPalette(true)}
+      className="flex h-8 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-2 text-muted-foreground hover:border-line-strong"
+    >
+      <Search className="size-3.5" />
+      <span className="truncate">Tìm hoặc chạy lệnh</span>
+      <kbd className="ml-auto font-sans text-[11px] whitespace-nowrap">Ctrl K</kbd>
+    </button>
+  );
+}
