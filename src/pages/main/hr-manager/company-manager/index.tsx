@@ -1,385 +1,130 @@
-import { enumData } from "@/common/enums";
-import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
-import { ActionConfirm } from "@/components/layout/ActionConfirm";
+import { ActiveSwitch } from "@/components/common/ActiveSwitch";
 import BaseView from "@/components/layout/BaseView";
-import { CommonActions } from "@/components/layout/CommonActions";
-import type { FilterField } from "@/components/layout/FilterCustom";
-import FilterCustom from "@/components/layout/FilterCustom";
-import { RowActions } from "@/components/layout/RowActions";
-import type { RowAction, TableColumn } from "@/components/layout/TableCustom";
-import TableCustom from "@/components/layout/TableCustom";
-import { StatusTag } from "@/components/ui/status-tag";
-import type { PaginationDto } from "@/dto";
-import type { CompanyDto, FilterCompanyDto } from "@/dto/company.dto";
+import ExcelButtons from "@/components/layout/ExcelButtons";
+import FilterCustom, { type FilterField } from "@/components/layout/FilterCustom";
+import TableCustom, { type TableColumn } from "@/components/layout/TableCustom";
+import { Button } from "@/components/ui/button";
+import { activeFilterField } from "@/config/status";
+import type { CompanyDto, FilterCompanyDto } from "@/dto";
 import { usePaginationCompany, useToggleCompanyStatus } from "@/hooks/company";
-import { API_ENDPOINTS, rootApiService } from "@/services";
-import { excelService } from "@/services/excel.service";
-import { useToast } from "@/store/toastStore";
+import { useTableList } from "@/hooks/table-list";
+import { API_ENDPOINTS } from "@/services";
+import type { ExcelColumn } from "@/services/excel.service";
+import { Building2, Eye, Pencil, Plus } from "lucide-react";
+import { useState } from "react";
+import CompanyFormDialog from "./add";
+import CompanyDetailPanel from "./detail";
 
-import { CirclePause, CirclePlay, Edit, Eye } from "lucide-react";
-import { useRef, useState } from "react";
-import AddCompanySheet from "./add";
-import DetailCompanySheet from "./detail";
-import EditCompanySheet from "./edit";
-
-const companyExcelColumns = [
+const excelColumns: ExcelColumn<CompanyDto>[] = [
   { key: "code", header: "Mã công ty", sampleValue: "CT001" },
-  { key: "name", header: "Tên công ty", sampleValue: "Công ty TNHH Antigravity" },
+  { key: "name", header: "Tên công ty", sampleValue: "Công ty Minh Hoạ" },
   { key: "address", header: "Địa chỉ", sampleValue: "123 Đường Láng, Hà Nội" },
-  { key: "phone", header: "Số điện thoại", sampleValue: "0987654321" },
-  { key: "email", header: "Email", sampleValue: "contact@antigravity.vn" },
+  { key: "phone", header: "Số điện thoại", sampleValue: "0900000000" },
+  { key: "email", header: "Email", sampleValue: "lienhe@example.com" },
 ];
 
-const initFilter: FilterCompanyDto = {
-  code: "",
-  name: "",
-  address: "",
-  phone: "",
-  email: "",
-  isDeleted: undefined,
-};
-
-type ActionType = "deactivate" | "activate";
+const filterFields: FilterField[] = [
+  { key: "name", label: "Tên công ty", type: "search", placeholder: "Tìm tên công ty" },
+  { key: "code", label: "Mã", type: "text", placeholder: "Nhập mã công ty" },
+  { key: "phone", label: "Số điện thoại", type: "text", placeholder: "Nhập số điện thoại" },
+  { key: "email", label: "Email", type: "text", placeholder: "Nhập email" },
+  activeFilterField,
+];
 
 export default function CompanyManagerPage() {
-  const [filter, setFilter] = useState<FilterCompanyDto>(initFilter);
-  const [pagination, setPagination] = useState<PaginationDto<FilterCompanyDto>>({
-    skip: 0,
-    take: 10,
-    where: initFilter,
-  });
-  const [selectedRows, setSelectedRows] = useState<CompanyDto[]>([]);
-  const [selectedCompany, setSelectedCompany] = useState<CompanyDto | null>(null);
-  const [actionType, setActionType] = useState<ActionType | null>(null);
-
-  const [openCreate, setOpenCreate] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
+  const list = useTableList<FilterCompanyDto>({});
+  const { data, total, isLoading, error, refetch } = usePaginationCompany(list.params);
+  const { onToggleStatus } = useToggleCompanyStatus();
+  const [form, setForm] = useState<{ id?: string } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
-  const confirmRef = useRef<ActionConfirmRef>(null);
-
-  const { onToggleStatus, isLoading: isLoadingIsDeleted } = useToggleCompanyStatus();
-
-  const { data, isLoading, refetch, total } = usePaginationCompany(pagination);
-  const { showToast } = useToast();
-
-  const handleDownloadTemplate = () => {
-    excelService.downloadTemplate(companyExcelColumns, "Mau_nhap_cong_ty");
-  };
-
-  const handleImportExcel = async () => {
-    try {
-      const file = await excelService.triggerImportDialog();
-      if (!file) return;
-
-      showToast({
-        type: "info",
-        message: "Đang tải tệp Excel lên hệ thống...",
-        title: "Thông tin",
-        timeout: 2000,
-      });
-
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await rootApiService.post<any>(API_ENDPOINTS.COMPANY.IMPORT_EXCEL, formData);
-
-      showToast({
-        type: "success",
-        message: res.message || "Nhập Excel thành công",
-        title: "Thành công",
-        timeout: 5000,
-      });
-
-      refetch();
-    } catch (error: any) {
-      showToast({
-        type: "error",
-        message: error?.message || "Có lỗi xảy ra trong quá trình nhập Excel",
-        title: "Lỗi",
-        timeout: 5000,
-      });
-    }
-  };
-
-  const handleExportExcel = () => {
-    if (!data || data.length === 0) {
-      showToast({
-        type: "error",
-        message: "Không có dữ liệu để xuất.",
-        title: "Lỗi",
-        timeout: 3000,
-      });
-      return;
-    }
-    excelService.exportToExcel(data, companyExcelColumns, "Danh_sach_cong_ty");
-  };
-
-  const handleSearch = (isReset?: boolean) => {
-    setPagination((prev) => ({
-      ...prev,
-      skip: 0,
-      where: isReset ? initFilter : { ...prev.where, ...filter },
-    }));
-    if (isReset) setFilter(initFilter);
-  };
-
-  const handleFiltersChange = (newFilters: Record<string, any>) => {
-    setFilter(newFilters as FilterCompanyDto);
-  };
-
-  const handlePageChange = (page: number, pageSize: number) => {
-    setPagination((prev) => ({
-      ...prev,
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }));
-  };
-
-  const askConfirm = (record: CompanyDto, type: ActionType) => {
-    setSelectedCompany(record);
-    setActionType(type);
-    confirmRef.current?.show();
-  };
-
-  const handleConfirm = async () => {
-    if (!selectedCompany || !actionType) return;
-
-    switch (actionType) {
-      case "deactivate":
-        await onToggleStatus({ id: selectedCompany.id, isDeleted: true });
-        break;
-      case "activate":
-        await onToggleStatus({ id: selectedCompany.id, isDeleted: false });
-        break;
-    }
-
-    await refetch();
-    setSelectedCompany(null);
-    setActionType(null);
-  };
-
-  const filterFields: FilterField[] = [
-    {
-      key: "code",
-      label: "Mã công ty",
-      type: "input",
-      placeholder: "Nhập mã công ty",
-      col: 6,
-    },
-    {
-      key: "name",
-      label: "Tên công ty",
-      type: "input",
-      placeholder: "Nhập tên công ty",
-      col: 6,
-    },
-    {
-      key: "address",
-      label: "Địa chỉ",
-      type: "input",
-      placeholder: "Nhập địa chỉ",
-      col: 6,
-    },
-    {
-      key: "phone",
-      label: "Số điện thoại",
-      type: "input",
-      placeholder: "Nhập số điện thoại",
-      col: 6,
-    },
-    {
-      key: "email",
-      label: "Email",
-      type: "input",
-      placeholder: "Nhập email",
-      col: 6,
-    },
-    {
-      key: "isDeleted",
-      label: "Trạng thái hoạt động",
-      type: "select",
-      placeholder: "Chọn trạng thái",
-      options: Object.values(enumData.STATUS_ISDELETED_FILTER || {}).map((item) => ({
-        label: item.name,
-        value: item.value,
-      })),
-      col: 6,
-    },
-  ];
+  const addButton = (
+    <Button onClick={() => setForm({})}>
+      <Plus />
+      Thêm công ty
+    </Button>
+  );
 
   const columns: TableColumn<CompanyDto>[] = [
     {
-      field: "code",
-      header: "Mã công ty",
-      width: 150,
-      sortable: true,
-      frozen: true,
-    },
-    {
       field: "name",
-      header: "Tên công ty",
-      width: 200,
-      sortable: true,
+      header: "Công ty",
+      width: 240,
+      body: (row) => (
+        <span className="flex items-center gap-2.5">
+          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-[10px] font-semibold text-ink-2">
+            {row.code.slice(0, 2).toUpperCase()}
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-medium">{row.name}</span>
+            <span className="truncate text-xs text-muted-foreground">{row.code}</span>
+          </span>
+        </span>
+      ),
     },
-    {
-      field: "address",
-      header: "Địa chỉ",
-      width: 200,
-      sortable: true,
-    },
-    {
-      field: "phone",
-      header: "Số điện thoại",
-      width: 150,
-      sortable: true,
-    },
-    {
-      field: "email",
-      header: "Email",
-      width: 200,
-      sortable: true,
-    },
+    { field: "address", header: "Địa chỉ", width: 260 },
+    { field: "phone", header: "Số điện thoại", width: 130 },
+    { field: "email", header: "Email", width: 180 },
     {
       field: "isDeleted",
       header: "Hoạt động",
-      width: 150,
-      align: "center",
-      type: "tag",
-      body: (rowData: CompanyDto) => (
-        <StatusTag
-          severity={rowData.isDeleted ? "danger" : "success"}
-          value={
-            rowData.isDeleted
-              ? enumData.STATUS_ISDELETED_FILTER.INACTIVE.name
-              : enumData.STATUS_ISDELETED_FILTER.ACTIVE.name
-          }
+      width: 100,
+      body: (row) => (
+        <ActiveSwitch
+          active={!row.isDeleted}
+          name={row.name}
+          offMessage="Người dùng của công ty này sẽ không thao tác được cho tới khi bật lại."
+          onToggle={() => onToggleStatus({ id: row.id, isDeleted: !row.isDeleted })}
         />
       ),
     },
   ];
 
-  const rowActions: RowAction<CompanyDto>[] = [
-    {
-      key: "view",
-      icon: <Eye className="size-3.5" />,
-      tooltip: "Xem chi tiết",
-      severity: "info",
-      onClick: (record) => setDetailId(record.id),
-    },
-    {
-      key: "edit",
-      icon: <Edit className="size-3.5" />,
-      tooltip: "Chỉnh sửa",
-      severity: "warning",
-      onClick: (record) => setEditId(record.id),
-    },
-    {
-      key: "deactivate",
-      icon: <CirclePause className="size-3.5" />,
-      tooltip: "Ngưng hoạt động",
-      severity: "danger",
-      visible: (record) => !record.isDeleted,
-      onClick: (record) => askConfirm(record, "deactivate"),
-    },
-    {
-      key: "activate",
-      icon: <CirclePlay className="size-3.5" />,
-      tooltip: "Kích hoạt",
-      severity: "success",
-      visible: (record) => !!record.isDeleted,
-      onClick: (record) => askConfirm(record, "activate"),
-    },
-  ];
-
-  const confirmConfig: Record<ActionType, { title: string; message: string; confirmText: string }> =
-    {
-      deactivate: {
-        title: "Xác nhận ngưng hoạt động",
-        message: "Bạn có chắc chắn muốn ngưng hoạt động công ty này không?",
-        confirmText: "Ngưng hoạt động",
-      },
-      activate: {
-        title: "Xác nhận kích hoạt",
-        message: "Bạn có chắc chắn muốn kích hoạt công ty này không?",
-        confirmText: "Kích hoạt",
-      },
-    };
-
-  const currentConfirm = actionType ? confirmConfig[actionType] : null;
-
   return (
-    <BaseView>
-      <FilterCustom
-        fields={filterFields}
-        filters={filter}
-        onFiltersChange={handleFiltersChange}
-        onSearch={() => handleSearch(false)}
-        onClear={() => handleSearch(true)}
-      />
-
-      <TableCustom<CompanyDto>
-        data={data || []}
+    <BaseView
+      actions={
+        <>
+          <ExcelButtons
+            columns={excelColumns}
+            rows={data}
+            fileKey="cong_ty"
+            importEndpoint={API_ENDPOINTS.COMPANY.IMPORT_EXCEL}
+            onImported={refetch}
+          />
+          {addButton}
+        </>
+      }
+    >
+      <FilterCustom fields={filterFields} list={list} />
+      <TableCustom
+        id="company"
+        unit="công ty"
+        data={data}
+        total={total}
         columns={columns}
-        loading={isLoading || isLoadingIsDeleted}
-        enableSelection={true}
-        selectedRows={selectedRows}
-        onSelectionChange={setSelectedRows}
-        rowActions={rowActions}
-        stripedRows={true}
-        showGridlines={true}
-        scrollable={true}
-        emptyText="Không tìm thấy công ty nào"
-        pagination={{
-          current: Math.floor(pagination.skip / pagination.take) + 1,
-          pageSize: pagination.take,
-          total: total || 0,
-          showTotal: true,
-        }}
-        onPageChange={handlePageChange}
-        toolbar={{
-          show: true,
-          align: "between",
-          leftContent: (
-            <RowActions
-              actions={[
-                CommonActions.create(() => setOpenCreate(true)),
-                CommonActions.uploadExcel(handleDownloadTemplate, handleImportExcel),
-                CommonActions.exportExcel(handleExportExcel),
-              ]}
-              justify="start"
-              gap="medium"
-            />
-          ),
-          showRefreshButton: true,
-          onRefresh: refetch,
-        }}
+        loading={isLoading}
+        error={error}
+        onRefresh={refetch}
+        list={list}
+        onRowClick={(row) => setDetailId(row.id)}
+        rowActions={[
+          { key: "view", label: "Xem chi tiết", icon: Eye, onClick: (row) => setDetailId(row.id) },
+          { key: "edit", label: "Chỉnh sửa", icon: Pencil, onClick: (row) => setForm(row) },
+        ]}
+        empty={{ icon: Building2, action: addButton }}
       />
 
-      <AddCompanySheet open={openCreate} onClose={() => setOpenCreate(false)} onSuccess={refetch} />
-
-      {editId && (
-        <EditCompanySheet
-          open={!!editId}
-          onClose={() => setEditId(null)}
-          onSuccess={refetch}
-          id={editId}
+      {form && <CompanyFormDialog id={form.id} onClose={() => setForm(null)} />}
+      {detailId && (
+        <CompanyDetailPanel
+          id={detailId}
+          onClose={() => setDetailId(null)}
+          onEdit={() => {
+            setForm({ id: detailId });
+            setDetailId(null);
+          }}
         />
       )}
-
-      {detailId && (
-        <DetailCompanySheet open={!!detailId} onClose={() => setDetailId(null)} id={detailId} />
-      )}
-
-      <ActionConfirm
-        ref={confirmRef}
-        title={currentConfirm?.title || "Xác nhận"}
-        message={currentConfirm?.message || "Bạn có chắc chắn muốn thực hiện hành động này?"}
-        confirmText={currentConfirm?.confirmText || "Xác nhận"}
-        cancelText="Hủy"
-        variant={actionType === "deactivate" ? "destructive" : "default"}
-        onConfirm={handleConfirm}
-      />
     </BaseView>
   );
 }

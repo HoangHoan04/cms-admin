@@ -1,44 +1,84 @@
 import { cn } from "@/lib/utils";
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleMinus,
+  type LucideIcon,
+  Wrench,
+} from "lucide-react";
+import type { ReactNode } from "react";
 
-const severityStyles: Record<string, string> = {
-  success: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400",
-  info: "bg-sky-500/10 text-sky-600 border-sky-500/20 dark:text-sky-400",
-  warning: "bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400",
-  danger: "bg-red-500/10 text-red-600 border-red-500/20 dark:text-red-400",
-  secondary: "bg-muted text-muted-foreground border-border",
+export type Tone = "ok" | "warn" | "bad" | "brand" | "off";
+
+const toneClass: Record<Tone, string> = {
+  ok: "bg-ok-soft text-ok",
+  warn: "bg-warn-soft text-warn",
+  bad: "bg-bad-soft text-bad",
+  brand: "bg-brand-soft text-brand-ink",
+  off: "bg-muted text-ink-2",
+};
+
+export const toneDot: Record<Tone, string> = {
+  ok: "bg-dot-ok",
+  warn: "bg-dot-warn",
+  bad: "bg-dot-bad",
+  brand: "bg-primary",
+  off: "bg-dot-off",
+};
+
+/** Biểu tượng thay cho chấm màu khi bật "Hỗ trợ mù màu" */
+const toneIcon: Record<Tone, LucideIcon> = {
+  ok: CircleCheck,
+  warn: CircleDashed,
+  bad: CircleAlert,
+  brand: Wrench,
+  off: CircleMinus,
+};
+
+const severityTone: Record<string, Tone> = {
+  success: "ok",
+  info: "brand",
+  warning: "warn",
+  danger: "bad",
+  secondary: "off",
 };
 
 interface StatusTagProps {
+  tone?: Tone;
   severity?: string;
-  color?: string;
-  colorClass?: string;
-  value?: string;
+  value?: ReactNode;
+  icon?: ReactNode;
+  dot?: boolean;
   className?: string;
 }
 
 export function StatusTag({
+  tone,
   severity = "secondary",
-  color,
-  colorClass,
   value,
+  icon,
+  dot = true,
   className,
 }: StatusTagProps) {
-  const resolvedClass = colorClass
-    ? colorClass
-    : (severityStyles[severity] ?? severityStyles.secondary);
-
-  const inlineStyle =
-    !colorClass && color ? { color, borderColor: color, backgroundColor: `${color}1a` } : undefined;
+  const t = tone ?? severityTone[severity] ?? "off";
+  const ToneIcon = toneIcon[t];
 
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border",
-        resolvedClass,
+        "inline-flex h-[22px] w-fit shrink-0 items-center gap-1.5 rounded-sm px-2 text-xs font-medium whitespace-nowrap [&>svg]:size-3 [&>svg]:shrink-0",
+        toneClass[t],
         className,
       )}
-      style={inlineStyle}
     >
+      {icon ??
+        (dot && (
+          <>
+            <span className={cn("size-1.5 shrink-0 rounded-full a11y:hidden", toneDot[t])} />
+            <ToneIcon className="hidden size-3 a11y:block" aria-hidden />
+          </>
+        ))}
       {value}
     </span>
   );

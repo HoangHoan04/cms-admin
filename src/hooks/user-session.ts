@@ -12,7 +12,7 @@ import { authService } from "@/services";
 import { API_ENDPOINTS } from "@/services/endpoint";
 import { sessionManagerCache } from "@/utils";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationSessions = (
   params: PaginationDto<FilterSessionDto>,
@@ -20,6 +20,7 @@ export const usePaginationSessions = (
 ) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<LoginSessionDto>>({
     queryKey: [API_ENDPOINTS.AUTH.SESSION_MANAGER.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => authService.paginationSessions(params),
     enabled: enabled && !!sessionManagerCache.get(),
   });

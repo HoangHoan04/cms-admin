@@ -1,31 +1,12 @@
 import BaseView from "@/components/layout/BaseView";
-import { Shield, User } from "lucide-react";
-import PermissionEmployee from "./perrmission-employee";
-import PermissionRole from "./perrmission-role";
+import EmployeePermission from "./EmployeePermission";
+import RolePermission from "./RolePermission";
 
 const tabs = [
-  {
-    key: "role",
-    title: "Phân quyền vai trò",
-    icon: <Shield className="size-4" />,
-    content: (
-      <div className="flex flex-col gap-6 p-6">
-        <PermissionRole />
-      </div>
-    ),
-  },
-  {
-    key: "employee",
-    title: "Phân quyền nhân viên",
-    icon: <User className="size-4" />,
-    content: (
-      <div className="flex flex-col gap-6 p-6">
-        <PermissionEmployee />
-      </div>
-    ),
-  },
+  { key: "role", title: "Theo vai trò", content: <RolePermission /> },
+  { key: "employee", title: "Theo nhân viên", content: <EmployeePermission /> },
 ];
 
 export default function AssignPermissionPage() {
-  return <BaseView tabs={tabs} />;
+  return <BaseView tabs={tabs} className="overflow-hidden" />;
 }

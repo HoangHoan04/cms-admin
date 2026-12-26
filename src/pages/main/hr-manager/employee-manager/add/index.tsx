@@ -1,177 +1,146 @@
+import { ROUTES } from "@/common/constants";
 import { enumData } from "@/common/enums";
+import { toOptions } from "@/components/common/OptionList";
 import BaseView from "@/components/layout/BaseView";
-import { type FormField, FormCustom } from "@/components/layout/FormCustom";
-import type { BranchSelectDto } from "@/dto";
-import type { CompanySelectDto } from "@/dto/company.dto";
-import type { DepartmentSelectDto } from "@/dto/department.dto";
-import type { EmployeeDto } from "@/dto/employee.dto";
+import { FormCustom, type FormSection, type FormValues } from "@/components/layout/FormCustom";
+import type { CreateEmployeeDto, EmployeeDto } from "@/dto";
 import { useSelectBoxBranch } from "@/hooks/branch";
 import { useSelectBoxCompany } from "@/hooks/company";
 import { useSelectBoxDepartment } from "@/hooks/department";
-import { useCreateEmployee } from "@/hooks/employee";
-import { useRouter } from "@/routes/hooks";
-import { useMemo } from "react";
+import { useCreateEmployee, useEmployeeDetail, useUpdateEmployee } from "@/hooks/employee";
+import { useUser } from "@/store/authStore";
+import { useNavigate, useParams } from "react-router-dom";
 
-function AddEmployeePage({
-  initData,
-  isEdit = false,
-  handleUpdate,
-  title = "Tạo mới nhân viên",
-  isLoadingUpdate = false,
-  onCancel,
-}: {
-  initData?: EmployeeDto;
-  isEdit?: boolean;
-  handleUpdate?: (data: EmployeeDto) => void;
-  title?: string;
-  isLoadingUpdate?: boolean;
-  onCancel?: () => void;
-}) {
-  const router = useRouter();
-  const { onCreateEmployee, isLoading: isLoadingCreate } = useCreateEmployee();
+const listPath = ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.path;
 
-  const { data: companyOptions, isLoading: isCompanySelectLoading } = useSelectBoxCompany();
-  const { data: branchOptions, isLoading: isBranchSelectLoading } = useSelectBoxBranch();
-  const { data: departmentOptions, isLoading: isDepartmentSelectLoading } =
-    useSelectBoxDepartment();
+/** Trang thêm nhân viên, và sửa khi đường dẫn có `:id` */
+export default function EmployeeFormPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const user = useUser();
+  const { data, isLoading } = useEmployeeDetail(id);
+  const { data: companies, isLoading: loadingCompanies } = useSelectBoxCompany();
+  const { data: branches, isLoading: loadingBranches } = useSelectBoxBranch();
+  const { data: departments, isLoading: loadingDepartments } = useSelectBoxDepartment();
+  const { onCreateEmployee, isLoading: creating } = useCreateEmployee();
+  const { onUpdateEmployee, isLoading: updating } = useUpdateEmployee();
 
-  const formFields = useMemo((): FormField[] => {
-    return [
-      {
-        name: "code",
-        label: "Mã nhân viên",
-        type: "input",
-        required: true,
-        placeholder: "Nhập mã nhân viên",
-        maxLength: 50,
-      },
-      {
-        name: "fullName",
-        label: "Họ tên",
-        type: "input",
-        required: true,
-        placeholder: "Nhập họ tên",
-        maxLength: 100,
-      },
-      {
-        name: "email",
-        label: "Email",
-        type: "input",
-        required: false,
-        placeholder: "Nhập email",
-        maxLength: 100,
-      },
-      {
-        name: "companyId",
-        label: "Công ty",
-        type: "select",
-        required: true,
-        placeholder: "Chọn công ty",
-        options: companyOptions?.map((item: CompanySelectDto) => ({
-          id: item.id,
-          name: item.name,
-          value: item.id,
-        })),
-        loading: isCompanySelectLoading,
-      },
-      {
-        name: "branchId",
-        label: "Chi nhánh",
-        type: "select",
-        required: false,
-        placeholder: "Chọn chi nhánh",
-        options: branchOptions?.map((item: BranchSelectDto) => ({
-          id: item.id,
-          name: item.name,
-          value: item.id,
-        })),
-        loading: isBranchSelectLoading,
-      },
-      {
-        name: "departmentId",
-        label: "Phòng ban",
-        type: "select",
-        required: false,
-        placeholder: "Chọn phòng ban",
-        options: departmentOptions?.map((item: DepartmentSelectDto) => ({
-          id: item.id,
-          name: item.name,
-          value: item.id,
-        })),
-        loading: isDepartmentSelectLoading,
-      },
-      {
-        name: "phone",
-        label: "Số điện thoại",
-        type: "input",
-        required: false,
-        placeholder: "Nhập số điện thoại",
-        maxLength: 20,
-      },
-      {
-        name: "position",
-        label: "Chức vụ",
-        type: "input",
-        required: false,
-        placeholder: "Nhập chức vụ",
-        maxLength: 100,
-      },
-      {
-        name: "gender",
-        label: "Giới tính",
-        type: "select",
-        required: false,
-        placeholder: "Chọn giới tính",
-        options: Object.values(enumData.GENDER).map((gender) => ({
-          id: gender.code,
-          name: gender.name,
-          value: gender.code,
-        })),
-      },
-      {
-        name: "dateOfBirth",
-        label: "Ngày sinh",
-        type: "datePicker",
-        required: false,
-      },
-      {
-        name: "hireDate",
-        label: "Ngày vào làm",
-        type: "datePicker",
-        required: false,
-      },
-    ];
-  }, [companyOptions, branchOptions, departmentOptions]);
+  const sections: FormSection[] = [
+    {
+      title: "Thông tin cá nhân",
+      description: "Dùng để liên hệ và đăng nhập.",
+      fields: [
+        {
+          name: "fullName",
+          label: "Họ tên",
+          type: "input",
+          half: true,
+          required: true,
+          placeholder: "Nhập họ tên",
+          maxLength: 100,
+        },
+        {
+          name: "code",
+          label: "Mã nhân viên",
+          type: "input",
+          half: true,
+          required: true,
+          placeholder: "VD: NV008",
+          maxLength: 50,
+        },
+        {
+          name: "email",
+          label: "Email",
+          type: "email",
+          half: true,
+          placeholder: "Nhập email",
+          maxLength: 100,
+        },
+        {
+          name: "phone",
+          label: "Số điện thoại",
+          type: "input",
+          half: true,
+          placeholder: "Nhập số điện thoại",
+          maxLength: 20,
+        },
+        {
+          name: "gender",
+          label: "Giới tính",
+          type: "select",
+          half: true,
+          placeholder: "Chọn giới tính",
+          options: Object.values(enumData.GENDER).map((g) => ({ value: g.code, label: g.name })),
+        },
+        { name: "dateOfBirth", label: "Ngày sinh", type: "date", half: true },
+      ],
+    },
+    {
+      title: "Tổ chức",
+      description: "Nơi nhân viên làm việc.",
+      fields: [
+        {
+          name: "companyId",
+          label: "Công ty",
+          type: "select",
+          half: true,
+          required: true,
+          placeholder: "Chọn công ty",
+          options: toOptions(companies),
+          loading: loadingCompanies,
+        },
+        {
+          name: "branchId",
+          label: "Chi nhánh",
+          type: "select",
+          half: true,
+          placeholder: "Chọn chi nhánh",
+          options: toOptions(branches),
+          loading: loadingBranches,
+        },
+        {
+          name: "departmentId",
+          label: "Phòng ban",
+          type: "select",
+          half: true,
+          placeholder: "Chọn phòng ban",
+          options: toOptions(departments),
+          loading: loadingDepartments,
+        },
+        {
+          name: "position",
+          label: "Chức vụ",
+          type: "input",
+          half: true,
+          placeholder: "Nhập chức vụ",
+          maxLength: 100,
+        },
+        { name: "hireDate", label: "Ngày vào làm", type: "date", half: true },
+      ],
+    },
+  ];
 
-  const handleSubmit = (values: EmployeeDto) => {
-    if (isEdit && handleUpdate) {
-      handleUpdate(values);
-    } else {
-      onCreateEmployee(values);
-    }
-  };
-
-  const goBack = () => {
-    router.back();
-  };
+  const create = (values: FormValues) => onCreateEmployee(values as CreateEmployeeDto);
 
   return (
-    <BaseView>
+    <BaseView isLoading={isLoading} className="overflow-hidden">
       <FormCustom
-        title={title}
-        showDivider={true}
-        fields={formFields}
-        initialValues={initData}
-        loading={isLoadingUpdate || isLoadingCreate}
-        onSubmit={handleSubmit}
-        onCancel={onCancel || goBack}
-        submitText="Lưu"
-        cancelText="Hủy"
-        gap="20px"
-        gridColumns={3}
+        sections={sections}
+        initialValues={
+          id
+            ? data
+            : { companyId: user?.companyId || undefined, hireDate: new Date().toISOString() }
+        }
+        saving={creating || updating}
+        submitText={id ? "Lưu thay đổi" : "Thêm nhân viên"}
+        submitAndReset={id ? undefined : { label: "Lưu và thêm tiếp", onSubmit: create }}
+        onCancel={() => navigate(-1)}
+        onSubmit={async (values) => {
+          if (id) await onUpdateEmployee({ ...(values as EmployeeDto), id });
+          else await create(values);
+          navigate(listPath);
+        }}
       />
     </BaseView>
   );
 }
-
-export default AddEmployeePage;

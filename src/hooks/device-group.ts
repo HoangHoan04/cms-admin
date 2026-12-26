@@ -10,14 +10,14 @@ import type {
   UpdateDeviceGroupDto,
 } from "@/dto";
 
-import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationDeviceGroup = (params: PaginationDto<FilterDeviceGroupDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<DeviceGroupDto>>({
     queryKey: [API_ENDPOINTS.DEVICE_GROUP.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.DEVICE_GROUP.PAGINATION, params),
   });
 
@@ -53,7 +53,6 @@ export const useDeviceGroupDetail = (id: string | undefined | null) => {
 export const useCreateDeviceGroup = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onCreateDeviceGroup, isPending: isLoading } = useMutation({
     mutationFn: (data: CreateDeviceGroupDto) =>
@@ -71,7 +70,6 @@ export const useCreateDeviceGroup = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -89,7 +87,6 @@ export const useCreateDeviceGroup = () => {
 export const useUpdateDeviceGroup = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onUpdateDeviceGroup, isPending: isLoading } = useMutation({
     mutationFn: (data: UpdateDeviceGroupDto) =>
@@ -107,7 +104,6 @@ export const useUpdateDeviceGroup = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({

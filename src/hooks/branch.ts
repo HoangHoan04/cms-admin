@@ -9,14 +9,14 @@ import type {
   ToggleBranchStatusDto,
   UpdateBranchDto,
 } from "@/dto";
-import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationBranch = (params: PaginationDto<FilterBranchDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<BranchDto>>({
     queryKey: [API_ENDPOINTS.BRANCH.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.BRANCH.PAGINATION, params),
   });
 
@@ -52,7 +52,6 @@ export const useBranchDetail = (id: string | undefined | null) => {
 export const useCreateBranch = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onCreateBranch, isPending: isLoading } = useMutation({
     mutationFn: (data: CreateBranchDto) =>
@@ -68,7 +67,6 @@ export const useCreateBranch = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -86,7 +84,6 @@ export const useCreateBranch = () => {
 export const useUpdateBranch = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onUpdateBranch, isPending: isLoading } = useMutation({
     mutationFn: (data: UpdateBranchDto) =>
@@ -102,7 +99,6 @@ export const useUpdateBranch = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({

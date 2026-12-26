@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { BrowserRouter as Router } from "react-router-dom";
-import LoadingScreen from "./components/common/LoadingScreen";
 import ToastContainer from "./components/common/ToastContainer";
 import AppRoutes from "./routes/index";
 import { useAuthStore } from "./store/authStore";
@@ -29,7 +28,6 @@ export default function App() {
         <AuthInitializer>
           <AppRoutes />
           <ToastContainer />
-          <LoadingScreen />
         </AuthInitializer>
       </Router>
     </QueryClientProvider>
