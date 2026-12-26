@@ -11,10 +11,26 @@ interface LayoutShape {
   zonesJson?: ZoneDto[];
 }
 
-/** Tỉ lệ màn hình. Bố cục cũ có thể thiếu kích thước. */
+/**
+ * Kích thước màn hình của bố cục, tính bằng px.
+ * Bố cục dọc tạo trước đây bị lưu nhầm kích thước ngang nên được đảo lại theo hướng.
+ */
+export const layoutSize = (layout?: LayoutShape | null) => {
+  const { width: w = 0, height: h = 0, orientation } = layout ?? {};
+  const [long, short] = w && h ? [Math.max(w, h), Math.min(w, h)] : [1920, 1080];
+  if (orientation === enumData.ORIENTATIONS.PORTRAIT.code) return { width: short, height: long };
+  return w && h ? { width: w, height: h } : { width: long, height: short };
+};
+
 export const layoutRatio = (layout?: LayoutShape | null) => {
-  if (layout?.width && layout.height) return layout.width / layout.height;
-  return layout?.orientation === enumData.ORIENTATIONS.PORTRAIT.code ? 9 / 16 : 16 / 9;
+  const { width, height } = layoutSize(layout);
+  return width / height;
+};
+
+/** Ví dụ "1920 × 1080, 3 vùng" */
+export const layoutSizeText = (layout: LayoutShape) => {
+  const { width, height } = layoutSize(layout);
+  return `${width} × ${height}, ${layout.zonesJson?.length ?? 0} vùng`;
 };
 
 const area = (z: ZoneDto) => z.width * z.height;
@@ -23,10 +39,13 @@ const area = (z: ZoneDto) => z.width * z.height;
 export function LayoutMini({
   layout,
   height = 16,
+  labels,
   className,
 }: {
   layout?: LayoutShape | null;
   height?: number;
+  /** Ghi tên từng vùng lên hình, dùng khi hình đủ lớn */
+  labels?: boolean;
   className?: string;
 }) {
   const zones = layout?.zonesJson ?? [];
@@ -43,19 +62,32 @@ export function LayoutMini({
       className={cn("shrink-0", className)}
     >
       {zones.map((z, i) => (
-        <rect
-          key={z.id || i}
-          x={(z.x / 100) * w + gap / 2}
-          y={z.y + gap / 2}
-          width={Math.max((z.width / 100) * w - gap, 1)}
-          height={Math.max(z.height - gap, 1)}
-          rx={gap}
-          vectorEffect="non-scaling-stroke"
-          strokeWidth={1}
-          className={
-            z === main ? "fill-brand-soft stroke-primary" : "fill-muted stroke-line-strong"
-          }
-        />
+        <g key={z.id || i}>
+          <rect
+            x={(z.x / 100) * w + gap / 2}
+            y={z.y + gap / 2}
+            width={Math.max((z.width / 100) * w - gap, 1)}
+            height={Math.max(z.height - gap, 1)}
+            rx={gap}
+            vectorEffect="non-scaling-stroke"
+            strokeWidth={1}
+            className={
+              z === main ? "fill-brand-soft stroke-primary" : "fill-muted stroke-line-strong"
+            }
+          />
+          {labels && (
+            <text
+              x={((z.x + z.width / 2) / 100) * w}
+              y={z.y + z.height / 2}
+              dominantBaseline="central"
+              textAnchor="middle"
+              fontSize={(100 / height) * 12}
+              className={cn("font-medium", z === main ? "fill-brand-ink" : "fill-ink-2")}
+            >
+              {z.label || `Vùng ${i + 1}`}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   );

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { type Tone, toneDot } from "@/components/ui/status-tag";
 import type { TableList } from "@/hooks/table-list";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import useDashboardStore, { type Density } from "@/store/dashboardStore";
 import {
@@ -95,6 +96,10 @@ interface TableCustomProps<T> {
   onRowClick?: (row: T) => void;
   isActiveRow?: (row: T) => boolean;
   groupBy?: { groups: TableGroup[]; keyOf: (row: T) => string };
+  /** Hiện dạng lưới thẻ thay cho bảng. `menu` là nút thao tác của dòng. */
+  card?: (row: T, menu: ReactNode) => ReactNode;
+  /** Lớp chia cột của lưới thẻ */
+  cardGridClassName?: string;
   empty?: { icon?: LucideIcon; title?: string; description?: ReactNode; action?: ReactNode };
   footnote?: ReactNode;
   /** `page`: bảng cao theo nội dung, dùng khi trang còn phần khác phía trên */
@@ -136,6 +141,8 @@ export default function TableCustom<T extends { id?: string }>({
   onRowClick,
   isActiveRow,
   groupBy,
+  card,
+  cardGridClassName,
   empty,
   footnote,
   scroll = "self",
@@ -285,6 +292,36 @@ export default function TableCustom<T extends { id?: string }>({
       </tr>
     );
   };
+
+  if (card) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        {optionsNode}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className={cn("grid gap-3.5 p-5 pb-2", cardGridClassName)}>
+            {loading
+              ? Array.from({ length: SKELETON_ROWS }, (_, i) => (
+                  <Skeleton key={i} className="h-48 rounded-lg" />
+                ))
+              : data.map((row, i) => (
+                  <Fragment key={row.id ?? i}>
+                    {card(row, <RowButtons actions={rowActions} row={row} />)}
+                  </Fragment>
+                ))}
+          </div>
+          {!loading && (
+            <TableFooter
+              unit={unit}
+              shown={data.length}
+              total={total}
+              list={list}
+              note={footnote}
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const groups = groupBy?.groups
     .map((g) => ({ ...g, rows: data.filter((r) => groupBy.keyOf(r) === g.key) }))

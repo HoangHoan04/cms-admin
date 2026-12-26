@@ -25,6 +25,8 @@ export interface FilterField {
 interface FilterCustomProps {
   fields: FilterField[];
   list: Pick<TableList<never>, "clear"> & { filter: object; setFilter: (patch: never) => void };
+  /** Nội dung đứng đầu thanh, ví dụ các nhóm chọn nhanh */
+  start?: ReactNode;
   /** Nội dung thêm ở cuối thanh, bên phải */
   end?: ReactNode;
   className?: string;
@@ -32,7 +34,7 @@ interface FilterCustomProps {
 
 const TYPING_DELAY_MS = 350;
 
-export default function FilterCustom({ fields, list, end, className }: FilterCustomProps) {
+export default function FilterCustom({ fields, list, start, end, className }: FilterCustomProps) {
   const slots = usePageSlots();
   const filter = list.filter as Record<string, unknown>;
   const change = (key: string) => (value: unknown) => list.setFilter({ [key]: value } as never);
@@ -65,6 +67,7 @@ export default function FilterCustom({ fields, list, end, className }: FilterCus
         className,
       )}
     >
+      {start}
       {left.map(render)}
       <div className="ml-auto flex items-center gap-2 max-sm:w-full">
         {right.map(render)}
