@@ -89,7 +89,7 @@ export default function CompanyManagerPage() {
             rows={data}
             fileKey="cong_ty"
             importEndpoint={API_ENDPOINTS.COMPANY.IMPORT_EXCEL}
-            onImported={refetch}
+            onImported={() => refetch()}
           />
           {addButton}
         </>

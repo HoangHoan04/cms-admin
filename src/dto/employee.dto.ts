@@ -66,3 +66,9 @@ export interface EmployeeSelectDto {
   code: string;
   fullName: string;
 }
+
+/** Mật khẩu ban đầu, máy chủ chỉ trả về một lần lúc tạo nhân viên */
+export interface EmployeeAccountDto {
+  username: string;
+  password: string;
+}

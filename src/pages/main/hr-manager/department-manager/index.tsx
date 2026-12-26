@@ -165,7 +165,7 @@ export default function DepartmentManagerPage() {
             rows={data}
             fileKey="phong_ban"
             importEndpoint={API_ENDPOINTS.DEPARTMENT.IMPORT_EXCEL}
-            onImported={refetch}
+            onImported={() => refetch()}
           />
           {addButton}
         </>
