@@ -57,8 +57,7 @@ export function useTableList<F extends object>(
 
   return {
     filter,
-    setFilter: (patch) =>
-      setState((s) => ({ ...s, page: 1, filter: { ...s.filter, ...patch } })),
+    setFilter: (patch) => setState((s) => ({ ...s, page: 1, filter: { ...s.filter, ...patch } })),
     clear: () => setState((s) => ({ ...s, page: 1, filter: {} as F })),
     isFiltered: Object.entries(compact(filter)).some(
       ([k, v]) => JSON.stringify(v) !== JSON.stringify(defaults[k as keyof F]),

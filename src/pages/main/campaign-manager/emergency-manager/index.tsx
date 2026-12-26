@@ -1,337 +1,200 @@
-import { enumData } from "@/common/enums";
-import { formatDateTime } from "@/common/helpers/formatHelper";
-import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
-import { ActionConfirm } from "@/components/layout/ActionConfirm";
+import { targetName } from "@/common/helpers";
+import { ActiveSwitch } from "@/components/common/ActiveSwitch";
 import BaseView from "@/components/layout/BaseView";
-import { CommonActions } from "@/components/layout/CommonActions";
+import { useConfirm } from "@/components/layout/confirm";
 import FilterCustom, { type FilterField } from "@/components/layout/FilterCustom";
-import { RowActions } from "@/components/layout/RowActions";
-import TableCustom, { type RowAction, type TableColumn } from "@/components/layout/TableCustom";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import type { PaginationDto } from "@/dto";
-import type {
-  EmergencyBroadcastDto,
-  FilterEmergencyBroadcastDto,
-} from "@/dto/emergency-broadcast.dto";
+import TableCustom, { type TableColumn } from "@/components/layout/TableCustom";
+import { MediaCell } from "@/components/media/MediaThumb";
+import { targetTypes } from "@/components/schedule/targetTypes";
+import { targetRefId } from "@/components/schedule/useTargetFields";
+import { Button } from "@/components/ui/button";
+import { StatusTag } from "@/components/ui/status-tag";
+import type { EmergencyBroadcastDto, FilterEmergencyBroadcastDto } from "@/dto";
 import {
   useDeleteEmergencyBroadcast,
   usePaginationEmergencyBroadcast,
   useToggleEmergencyBroadcastStatus,
 } from "@/hooks/emergency-broadcast";
-import { Pencil, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
-import AddEmergencySheet from "./add";
+import { useTargetDeviceCount } from "@/hooks/overview";
+import { useTableList } from "@/hooks/table-list";
+import { useNow } from "@/hooks/useNow";
+import dayjs from "dayjs";
+import { Pencil, Siren, Square, Trash2 } from "lucide-react";
+import { useState } from "react";
+import EmergencyForm from "./EmergencyForm";
+import { emergencyState, emergencyStates, periodText } from "./emergencyState";
 
-const initFilter: FilterEmergencyBroadcastDto = {
-  search: "",
-  targetType: undefined,
-  effectiveDate: null,
-  isActive: undefined,
-  isDeleted: false,
-};
+const contentOf = (row: EmergencyBroadcastDto) => row.message || row.media?.name || "Phát khẩn cấp";
 
 export default function EmergencyManagerPage() {
-  const [filter, setFilter] = useState<FilterEmergencyBroadcastDto>(initFilter);
-  const [pagination, setPagination] = useState<PaginationDto<FilterEmergencyBroadcastDto>>({
+  const confirm = useConfirm();
+  const now = useNow();
+  const list = useTableList<FilterEmergencyBroadcastDto>({ isDeleted: false });
+  const { data, total, isLoading, error, refetch } = usePaginationEmergencyBroadcast(list.params);
+  // Lấy riêng để dải cảnh báo không phụ thuộc bộ lọc và trang đang xem
+  const { data: active } = usePaginationEmergencyBroadcast({
     skip: 0,
-    take: 10,
-    where: initFilter,
+    take: 50,
+    where: { isActive: true, isDeleted: false },
   });
+  const { onToggleStatus } = useToggleEmergencyBroadcastStatus();
+  const { onDelete } = useDeleteEmergencyBroadcast();
+  const countDevices = useTargetDeviceCount();
+  const [form, setForm] = useState<{ item?: EmergencyBroadcastDto } | null>(null);
 
-  const [selectedItem, setSelectedItem] = useState<EmergencyBroadcastDto | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [editItem, setEditItem] = useState<EmergencyBroadcastDto | undefined>(undefined);
+  const playing = active.filter((item) => emergencyState(item, now) === "playing");
 
-  const confirmRef = useRef<ActionConfirmRef>(null);
+  const stop = (row: EmergencyBroadcastDto) =>
+    confirm({
+      title: "Dừng phát khẩn cấp?",
+      message: `Các màn hình thuộc ${targetName(row)} sẽ quay lại lịch phát bình thường.`,
+      confirmText: "Dừng phát",
+      destructive: true,
+      onConfirm: () => onToggleStatus({ id: row.id, isActive: false }),
+    });
 
-  const { data, isLoading, refetch, total } = usePaginationEmergencyBroadcast(pagination);
-  const { onToggleStatus, isLoading: isToggling } = useToggleEmergencyBroadcastStatus();
-  const { onDelete, isLoading: isDeleting } = useDeleteEmergencyBroadcast();
-
-  const handleSearch = (isReset?: boolean) => {
-    setPagination((prev) => ({
-      ...prev,
-      skip: 0,
-      where: isReset ? initFilter : { ...prev.where, ...filter },
-    }));
-    if (isReset) setFilter(initFilter);
-  };
-
-  const handleFiltersChange = (newFilters: Record<string, any>) => {
-    setFilter(newFilters as FilterEmergencyBroadcastDto);
-  };
-
-  const handlePageChange = (page: number, pageSize: number) => {
-    setPagination((prev) => ({
-      ...prev,
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }));
-  };
+  const remove = (row: EmergencyBroadcastDto) =>
+    confirm({
+      title: "Xoá lần phát khẩn cấp này?",
+      message: contentOf(row),
+      confirmText: "Xoá",
+      destructive: true,
+      onConfirm: () => onDelete(row.id),
+    });
 
   const filterFields: FilterField[] = [
     {
-      key: "search",
-      label: "Nội dung cảnh báo",
-      type: "input",
-      placeholder: "Nhập nội dung cảnh báo để tìm...",
-      col: 8,
-    },
-    {
       key: "targetType",
-      label: "Loại đối tượng",
+      label: "Phạm vi",
       type: "select",
-      placeholder: "Chọn loại đối tượng",
-      options: Object.values(enumData.PLAYLIST_TARGET_TYPE || {}).map((item) => ({
-        label: item.name,
-        value: item.code,
-      })),
-      col: 8,
+      options: Object.entries(targetTypes).map(([value, t]) => ({ value, label: t.label })),
     },
-    {
-      key: "effectiveDate",
-      label: "Thời gian hiệu lực",
-      type: "dateRange",
-      placeholder: "Chọn khoảng ngày bắt đầu - kết thúc",
-      col: 8,
-    },
+    { key: "effectiveDate", label: "Ngày bắt đầu", type: "dateRange" },
     {
       key: "isActive",
-      label: "Trạng thái kích hoạt",
+      label: "Kích hoạt",
       type: "select",
-      placeholder: "Tất cả",
-      options: Object.values(enumData.STATUS_ISACTIVE_FILTER).map((s) => ({
-        label: s.name,
-        value: s.value,
-      })),
-      col: 8,
+      options: [
+        { value: true, label: "Đang bật" },
+        { value: false, label: "Đã tắt" },
+      ],
     },
-    {
-      key: "isDeleted",
-      label: "Trạng thái xóa mềm",
-      type: "select",
-      placeholder: "Tất cả",
-      options: Object.values(enumData.STATUS_ISDELETED_FILTER).map((s) => ({
-        label: s.name,
-        value: s.value,
-      })),
-      col: 8,
-    },
+    { key: "search", label: "Nội dung", type: "search", placeholder: "Tìm nội dung cảnh báo" },
   ];
-
-  function openCreate() {
-    setEditItem(undefined);
-    setSheetOpen(true);
-  }
-
-  function openEdit(item: EmergencyBroadcastDto) {
-    setEditItem(item);
-    setSheetOpen(true);
-  }
-
-  async function handleToggle(item: EmergencyBroadcastDto) {
-    await onToggleStatus({
-      id: item.id,
-      isActive: !item.isActive,
-    });
-  }
-
-  async function handleDeleteConfirm() {
-    if (!selectedItem) return;
-    await onDelete(selectedItem.id);
-    setSelectedItem(null);
-  }
-
-  function getTargetLabel(item: EmergencyBroadcastDto): string {
-    if (item.device) return `Thiết bị: ${item.device.name}`;
-    if (item.branch) return `Chi nhánh: ${item.branch.name}`;
-    if (item.deviceGroup) return `Nhóm: ${item.deviceGroup.name}`;
-    return item.targetType;
-  }
-
-  function isExpired(item: EmergencyBroadcastDto): boolean {
-    return new Date(item.expiresAt) < new Date();
-  }
-
-  function getStatusBadge(item: EmergencyBroadcastDto) {
-    if (!item.isActive) return <Badge variant="secondary">Tắt</Badge>;
-    if (isExpired(item))
-      return (
-        <Badge variant="outline" className="text-orange-500 border-orange-400">
-          Hết hạn
-        </Badge>
-      );
-    const now = new Date();
-    const starts = new Date(item.startsAt);
-    if (starts > now)
-      return (
-        <Badge variant="outline" className="text-blue-500 border-blue-400">
-          Chờ phát
-        </Badge>
-      );
-    return <Badge className="bg-red-600 text-white animate-pulse">🔴 Đang phát</Badge>;
-  }
 
   const columns: TableColumn<EmergencyBroadcastDto>[] = [
     {
-      field: "media",
-      header: "Media",
-      width: 250,
-      render: (item) => {
-        if (!item.media) return <span className="text-muted-foreground text-xs">—</span>;
-        return (
-          <div className="flex items-center gap-3">
-            {item.media.fileType === "IMAGE" ? (
-              <img
-                src={item.media.fileUrl}
-                alt={item.media.name}
-                className="h-10 w-16 object-cover rounded-md border border-border"
-              />
-            ) : (
-              <div className="h-10 w-16 flex items-center justify-center rounded-md border border-border bg-muted text-xs text-muted-foreground">
-                VIDEO
-              </div>
-            )}
-            <span className="text-xs text-muted-foreground max-w-30 truncate">
-              {item.media.name}
-            </span>
-          </div>
-        );
-      },
+      field: "message",
+      header: "Nội dung cảnh báo",
+      width: 320,
+      body: (row) => <MediaCell media={{ ...row.media, name: contentOf(row) }} />,
     },
     {
       field: "targetType",
-      header: "Mục tiêu",
-      width: 200,
-      render: (item) => (
-        <span className="text-xs bg-muted px-2 py-1 rounded-md">{getTargetLabel(item)}</span>
-      ),
-    },
-    {
-      field: "message",
-      header: "Nội dung cảnh báo",
-      width: 250,
-      render: (item) => {
-        if (!item.message)
-          return <span className="text-muted-foreground text-xs italic">Không có chữ chạy</span>;
+      header: "Phạm vi",
+      width: 180,
+      body: (row) => {
+        const { icon: Icon } = targetTypes[row.targetType];
         return (
-          <p className="text-xs text-foreground truncate max-w-xs" title={item.message}>
-            {item.message}
-          </p>
+          <span className="flex items-center gap-2">
+            <Icon className="size-4 shrink-0 text-muted-foreground" />
+            <span className="truncate">{targetName(row)}</span>
+          </span>
         );
       },
     },
     {
       field: "startsAt",
-      header: "Thời gian hiệu lực",
-      width: 200,
-      render: (item) => (
-        <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-          <span>
-            Bắt đầu:{" "}
-            <span className="text-foreground font-medium">{formatDateTime(item.startsAt)}</span>
-          </span>
-          <span>
-            Kết thúc:{" "}
-            <span className="text-foreground font-medium">{formatDateTime(item.expiresAt)}</span>
-          </span>
-        </div>
-      ),
+      header: "Hiệu lực",
+      width: 210,
+      body: (row) => periodText(row.startsAt, row.expiresAt),
     },
     {
-      field: "status",
+      field: "state",
       header: "Trạng thái",
-      width: 120,
-      render: (item) => getStatusBadge(item),
+      width: 110,
+      body: (row) => {
+        const { name, tone } = emergencyStates[emergencyState(row, now)];
+        return <StatusTag tone={tone} value={name} />;
+      },
     },
     {
       field: "isActive",
       header: "Kích hoạt",
-      width: 100,
-      align: "center",
-      render: (item) => (
-        <Switch
-          checked={item.isActive}
-          disabled={isToggling}
-          onCheckedChange={() => handleToggle(item)}
+      width: 90,
+      body: (row) => (
+        <ActiveSwitch
+          active={row.isActive}
+          name="phát khẩn cấp"
+          offMessage="Các màn hình đang phát sẽ quay lại lịch phát bình thường."
+          onToggle={() => onToggleStatus({ id: row.id, isActive: !row.isActive })}
         />
       ),
     },
   ];
 
-  const rowActions: RowAction<EmergencyBroadcastDto>[] = [
-    {
-      key: "edit",
-      icon: <Pencil className="size-4" />,
-      tooltip: "Chỉnh sửa",
-      onClick: (record) => openEdit(record),
-    },
-    {
-      key: "delete",
-      icon: <Trash2 className="size-4" />,
-      tooltip: "Xóa",
-      severity: "danger",
-      onClick: (record) => {
-        setSelectedItem(record);
-        confirmRef.current?.show();
-      },
-    },
-  ];
+  const addButton = (
+    <Button variant="destructive" onClick={() => setForm({})}>
+      <Siren />
+      Phát khẩn cấp
+    </Button>
+  );
 
   return (
-    <BaseView>
-      <FilterCustom
-        fields={filterFields}
-        filters={filter}
-        onFiltersChange={handleFiltersChange}
-        onSearch={() => handleSearch(false)}
-        onClear={() => handleSearch(true)}
-      />
-
-      <TableCustom<EmergencyBroadcastDto>
-        data={data || []}
+    <BaseView actions={addButton}>
+      {playing.map((item) => (
+        <div
+          key={item.id}
+          role="status"
+          className="flex flex-wrap items-center gap-3 border-b border-border bg-bad-soft px-5 py-3"
+        >
+          <Siren className="size-5 shrink-0 text-bad" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-bad">
+              Đang phát khẩn cấp trên {countDevices(item.targetType, targetRefId(item))} màn hình
+            </p>
+            <p className="truncate">
+              {contentOf(item).replace(/[.\s]+$/, "")}. Tự kết thúc lúc{" "}
+              {dayjs(item.expiresAt).format(
+                dayjs(item.expiresAt).isSame(now, "day") ? "HH:mm" : "HH:mm, DD/MM",
+              )}
+              .
+            </p>
+          </div>
+          <Button variant="destructive" onClick={() => stop(item)}>
+            <Square />
+            Dừng phát ngay
+          </Button>
+        </div>
+      ))}
+      <FilterCustom fields={filterFields} list={list} />
+      <TableCustom
+        id="emergency"
+        unit="lần phát khẩn cấp"
+        data={data}
+        total={total}
         columns={columns}
-        loading={isLoading || isToggling || isDeleting}
-        stripedRows={true}
-        showGridlines={true}
-        scrollable={true}
-        emptyText="Chưa có thông báo khẩn cấp nào"
-        pagination={{
-          current: Math.floor(pagination.skip / pagination.take) + 1,
-          pageSize: pagination.take,
-          total: total || 0,
-          showTotal: true,
-        }}
-        onPageChange={handlePageChange}
-        rowActions={rowActions}
-        toolbar={{
-          show: true,
-          align: "between",
-          leftContent: (
-            <RowActions actions={[CommonActions.create(openCreate)]} justify="start" gap="medium" />
-          ),
-          showRefreshButton: true,
-          onRefresh: refetch,
+        loading={isLoading}
+        error={error}
+        onRefresh={refetch}
+        list={list}
+        onRowClick={(row) => setForm({ item: row })}
+        rowActions={[
+          {
+            key: "edit",
+            label: "Chỉnh sửa",
+            icon: Pencil,
+            onClick: (row) => setForm({ item: row }),
+          },
+          { key: "delete", label: "Xoá", icon: Trash2, destructive: true, onClick: remove },
+        ]}
+        empty={{
+          icon: Siren,
+          description: "Khi cần báo gấp, nội dung này thay thế mọi lịch đang phát.",
+          action: addButton,
         }}
       />
-
-      <AddEmergencySheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        initData={editItem}
-        onSuccess={() => refetch()}
-      />
-
-      <ActionConfirm
-        ref={confirmRef}
-        title="Xác nhận xóa"
-        message="Bạn có chắc chắn muốn xóa phát khẩn cấp này không? Hành động này không thể hoàn tác."
-        confirmText="Xóa"
-        cancelText="Hủy"
-        variant="destructive"
-        onConfirm={handleDeleteConfirm}
-      />
+      {form && <EmergencyForm item={form.item} onClose={() => setForm(null)} />}
     </BaseView>
   );
 }

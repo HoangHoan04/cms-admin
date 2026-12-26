@@ -72,13 +72,18 @@ interface FormCustomProps {
   initialValues?: FormValues;
   saving?: boolean;
   submitText?: string;
+  /** Nút gửi màu đỏ, dùng cho thao tác ảnh hưởng ngay tới màn hình */
+  destructive?: boolean;
+  /** Cột bên phải, ví dụ phần xem trước */
+  aside?: (values: FormValues) => ReactNode;
   onSubmit: (values: FormValues) => unknown;
   onCancel?: () => void;
   /** Nút phụ, ví dụ "Lưu và thêm tiếp". Biểu mẫu được xoá trắng sau khi lưu xong. */
   submitAndReset?: { label: string; onSubmit: (values: FormValues) => unknown };
   /** Nội dung thêm bên trái của chân biểu mẫu */
   footerStart?: ReactNode;
-  children?: ReactNode;
+  /** Phần thêm dưới các trường. Dùng hàm khi nội dung phụ thuộc giá trị đang nhập. */
+  children?: ReactNode | ((values: FormValues) => ReactNode);
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -116,6 +121,8 @@ export function FormCustom({
   initialValues,
   saving,
   submitText = "Lưu",
+  destructive,
+  aside,
   onSubmit,
   onCancel,
   submitAndReset,
@@ -127,6 +134,7 @@ export function FormCustom({
   const [values, setValues] = useState<FormValues>(() => ({ ...initialValues }));
   const [showErrors, setShowErrors] = useState(false);
 
+  const extra = typeof children === "function" ? children(values) : children;
   const sectionList: FormSection[] | undefined =
     typeof sections === "function" ? sections(values) : sections;
   const fieldList: FormField[] =
@@ -191,12 +199,7 @@ export function FormCustom({
   );
 
   return (
-    <form
-      ref={formRef}
-      noValidate
-      onSubmit={handleSubmit}
-      className="flex min-h-0 flex-1 flex-col"
-    >
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         {sectionList ? (
           <div className="mx-auto max-w-[860px] px-5">
@@ -205,12 +208,15 @@ export function FormCustom({
                 {renderFields(s.fields)}
               </FormSectionRow>
             ))}
-            {children}
+            {extra}
           </div>
         ) : (
-          <div className="flex flex-col gap-4 p-5">
-            {renderFields(fieldList)}
-            {children}
+          <div className={cn("grid gap-5 p-5", aside && "md:grid-cols-2")}>
+            <div className="flex min-w-0 flex-col gap-4">
+              {renderFields(fieldList)}
+              {extra}
+            </div>
+            {aside && <div className="min-w-0">{aside(values)}</div>}
           </div>
         )}
       </div>
@@ -231,7 +237,7 @@ export function FormCustom({
             {submitAndReset.label}
           </Button>
         )}
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={saving}>
           {saving && <Spinner />}
           {submitText}
         </Button>
@@ -374,6 +380,7 @@ function Control({
             }
           />
           <TimePicker
+            className="w-28 flex-none"
             value={time}
             disabled={field.disabled}
             onChange={(t) => merge(dayjs(value || undefined).format("YYYY-MM-DD"), t)}

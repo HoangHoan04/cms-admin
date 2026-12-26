@@ -22,9 +22,7 @@ export default function ConfirmHost() {
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !busy && close()}>
       <AlertDialogContent>
-        {current && (
-          <ConfirmBody options={current} busy={busy} setBusy={setBusy} onDone={close} />
-        )}
+        {current && <ConfirmBody options={current} busy={busy} setBusy={setBusy} onDone={close} />}
       </AlertDialogContent>
     </AlertDialog>
   );

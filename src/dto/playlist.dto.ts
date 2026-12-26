@@ -1,4 +1,4 @@
-import type { ApprovalStatus, PlaylistTargetType } from "@/common/enums";
+import type { ApprovalStatus, MediaFileType, PlaylistTargetType } from "@/common/enums";
 import type { BaseDto, PaginationDto } from "./common";
 import type { LayoutDto } from "./layout.dto";
 import type { MediaDto } from "./media.dto";
@@ -13,6 +13,12 @@ export interface PlaylistDto extends BaseDto {
   layout?: LayoutDto;
   playlistItems?: PlaylistItemDto[];
   playlistTargets?: PlaylistTargetDto[];
+  /** Các trường tóm tắt dưới đây chỉ có trong danh sách phân trang */
+  itemCount?: number;
+  targetCount?: number;
+  timeSlots?: { startTime: string; endTime: string }[];
+  thumbnail?: { fileUrl: string; fileType: MediaFileType } | null;
+  createdByName?: string | null;
 }
 
 export interface PlaylistItemDto extends BaseDto {

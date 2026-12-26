@@ -15,7 +15,16 @@ export const formatFileSize = (bytes?: number) => {
     size /= 1024;
     unitIndex++;
   }
-  return `${size.toFixed(1)} ${units[unitIndex]}`;
+  return `${size.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ${units[unitIndex]}`;
+};
+
+/** Thời lượng dạng đồng hồ, ví dụ "01:35" hoặc "1:02:05" */
+export const formatClock = (seconds: number) => {
+  const total = Math.floor(seconds);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const hours = Math.floor(total / 3600);
+  const rest = `${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+  return hours ? `${hours}:${rest}` : rest;
 };
 
 /**

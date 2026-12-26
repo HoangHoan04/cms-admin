@@ -1,13 +1,13 @@
 import type {
-    CompanyDto,
-    CompanySelectDto,
-    CreateCompanyDto,
-    FilterCompanyDto,
-    PageResponse,
-    PaginationDto,
-    SuccessResponse,
-    ToggleCompanyStatusDto,
-    UpdateCompanyDto,
+  CompanyDto,
+  CompanySelectDto,
+  CreateCompanyDto,
+  FilterCompanyDto,
+  PageResponse,
+  PaginationDto,
+  SuccessResponse,
+  ToggleCompanyStatusDto,
+  UpdateCompanyDto,
 } from "@/dto";
 
 import { API_ENDPOINTS, rootApiService } from "@/services";

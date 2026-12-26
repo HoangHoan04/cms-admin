@@ -314,7 +314,9 @@ export interface DiscoveredDeviceDto {
 }
 
 export const useDiscoverLocalDevices = (enabled: boolean = false) => {
-  const { data, isLoading, refetch, error, isFetching } = useQuery<SuccessResponse<DiscoveredDeviceDto[]>>({
+  const { data, isLoading, refetch, error, isFetching } = useQuery<
+    SuccessResponse<DiscoveredDeviceDto[]>
+  >({
     queryKey: [API_ENDPOINTS.DEVICE.DISCOVER_LOCAL],
     queryFn: () => rootApiService.get(API_ENDPOINTS.DEVICE.DISCOVER_LOCAL),
     enabled,
