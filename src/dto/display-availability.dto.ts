@@ -5,10 +5,6 @@ export interface DisplayAvailabilityFilterDto {
   search?: string;
   fromDate?: string;
   toDate?: string;
-  filterDateRange?: {
-    fromDate?: string;
-    toDate?: string;
-  };
 }
 
 export interface DisplayAvailabilityKpiDto {

@@ -1,176 +1,124 @@
 import { enumData } from "@/common/enums";
-import { ZonePreviewSVG } from "@/components/common/ZonePreviewSVG";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxTrigger,
-  ComboboxValue,
-  useComboboxAnchor,
-} from "@/components/ui/combobox";
+import { EmptyState } from "@/components/common/EmptyState";
+import { Field } from "@/components/common/Field";
+import { LayoutMini, layoutRatio, layoutSizeText } from "@/components/common/LayoutPreview";
+import { Segmented } from "@/components/common/Segmented";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import type { LayoutSelectDto } from "@/dto/layout.dto";
+import { Spinner } from "@/components/ui/spinner";
+import type { CreatePlaylistDto, LayoutSelectDto } from "@/dto";
 import { useSelectBoxLayout } from "@/hooks/layout";
-import { useCreatePlaylist, useUpdatePlaylist } from "@/hooks/playlist";
-import { useToast } from "@/store/toastStore";
-import { Layout } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { LayoutTemplate } from "lucide-react";
 import { useState } from "react";
-import { useWizard } from "./PlaylistWizardProvider";
 
-export function StepInfo({ onNext }: { onNext: () => void }) {
-  const { state, dispatch, completeStep } = useWizard();
-  const { data: layoutOptions, isLoading: isLayoutLoading } = useSelectBoxLayout();
-  const { onCreatePlaylist } = useCreatePlaylist({ silent: true });
-  const { onUpdatePlaylist } = useUpdatePlaylist({ silent: true });
-  const { showToast } = useToast();
+const orientations = [
+  { value: "", label: "Tất cả" },
+  { value: enumData.ORIENTATIONS.LANDSCAPE.code, label: "Ngang" },
+  { value: enumData.ORIENTATIONS.PORTRAIT.code, label: "Dọc" },
+];
 
-  const [name, setName] = useState(state.name);
-  const [layoutId, setLayoutId] = useState(state.layoutId);
-  const [saving, setSaving] = useState(false);
-
-  const selectedLayout = layoutOptions?.find((l) => l.id === layoutId) || state.selectedLayout;
-  const isFormValid = name.trim().length > 0 && layoutId;
-
-  const handleContinue = async () => {
-    if (!isFormValid) return;
-    setSaving(true);
-
-    try {
-      if (state.isEdit && state.playlistId) {
-        await onUpdatePlaylist({
-          id: state.playlistId,
-          name: name.trim(),
-          layoutId,
-        });
-      } else {
-        const res = await onCreatePlaylist({
-          name: name.trim(),
-          layoutId,
-        });
-
-        const newId = res?.data?.id;
-        if (!newId) throw new Error("Không nhận được ID playlist");
-
-        dispatch({
-          type: "SET_PLAYLIST",
-          payload: { id: newId, name: name.trim(), layoutId },
-        });
-      }
-
-      const layout = layoutOptions?.find((l) => l.id === layoutId) || selectedLayout;
-      if (layout) {
-        dispatch({ type: "SET_LAYOUT", payload: layout as LayoutSelectDto });
-      }
-
-      completeStep("info");
-      onNext();
-    } catch {
-      showToast({
-        type: "error",
-        title: "Lỗi",
-        message: "Không thể lưu playlist",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const layoutAnchorRef = useComboboxAnchor();
-  const selectedLayoutOption = layoutOptions?.find((o) => o.id === layoutId);
+export default function StepInfo({
+  value,
+  onChange,
+  showErrors,
+  note,
+}: {
+  value: CreatePlaylistDto;
+  onChange: (value: CreatePlaylistDto) => void;
+  showErrors: boolean;
+  note?: string;
+}) {
+  const { data: layouts = [], isLoading } = useSelectBoxLayout();
+  const [orientation, setOrientation] = useState("");
+  const shown = layouts.filter((l) => !orientation || l.orientation === orientation);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <Card>
-        <CardContent className="pt-6 space-y-4">
-          <div>
-            <Label className="text-sm font-medium">Tên playlist</Label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Nhập tên playlist"
-              maxLength={100}
-              className="mt-1"
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-10">
+      <div className="mx-auto flex w-full max-w-[860px] flex-1 flex-col gap-7">
+        <Field
+          label="Tên danh sách phát"
+          htmlFor="playlist-name"
+          required
+          className="max-w-[460px]"
+          error={showErrors && !value.name.trim() && "Hãy nhập tên danh sách phát"}
+        >
+          <Input
+            id="playlist-name"
+            autoFocus
+            value={value.name}
+            placeholder="Ví dụ: Tết 2027"
+            onChange={(e) => onChange({ ...value, name: e.target.value })}
+          />
+        </Field>
+
+        <section className="flex flex-1 flex-col gap-3">
+          <div className="flex items-end justify-between gap-3">
+            <Field
+              label="Bố cục màn hình"
+              required
+              hint={note}
+              error={showErrors && !value.layoutId && "Hãy chọn một bố cục"}
+            >
+              {null}
+            </Field>
+            <Segmented
+              label="Chiều màn hình"
+              options={orientations}
+              value={orientation}
+              onChange={setOrientation}
             />
           </div>
-
-          <div>
-            <Label className="text-sm font-medium">Layout</Label>
-            <Combobox
-              value={layoutId}
-              onValueChange={(v) => setLayoutId(v || "")}
-              disabled={isLayoutLoading}
-            >
-              <div ref={layoutAnchorRef} className="mt-1 w-full">
-                <ComboboxTrigger className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50">
-                  <ComboboxValue>
-                    {selectedLayoutOption ? (
-                      selectedLayoutOption.name
-                    ) : (
-                      <span className="text-muted-foreground">Chọn layout</span>
-                    )}
-                  </ComboboxValue>
-                </ComboboxTrigger>
-              </div>
-              <ComboboxContent
-                anchor={layoutAnchorRef}
-                className="min-w-0 w-[--anchor-width]"
-                align="start"
-              >
-                <ComboboxList>
-                  {(layoutOptions || []).map((o) => (
-                    <ComboboxItem key={o.id} value={o.id}>
-                      {o.name}
-                    </ComboboxItem>
-                  ))}
-                </ComboboxList>
-              </ComboboxContent>
-            </Combobox>
-          </div>
-
-          <Button onClick={handleContinue} disabled={!isFormValid || saving} className="w-full">
-            {saving ? "Đang lưu..." : "Tiếp tục"}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center gap-2 mb-3 text-sm font-medium text-muted-foreground">
-            <Layout className="size-4" />
-            Xem trước layout
-          </div>
-          {selectedLayout ? (
+          {isLoading ? (
+            <Spinner className="mx-auto my-16 size-5 text-muted-foreground" />
+          ) : shown.length ? (
             <div
-              className={`mx-auto rounded-md border bg-muted p-2 ${
-                selectedLayout.orientation === enumData.ORIENTATIONS.PORTRAIT.code
-                  ? "max-w-50"
-                  : "max-w-full"
-              }`}
+              role="radiogroup"
+              aria-label="Bố cục màn hình"
+              className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
             >
-              <div
-                style={{
-                  aspectRatio: `${selectedLayout.width || 1920} / ${selectedLayout.height || 1080}`,
-                }}
-              >
-                <ZonePreviewSVG
-                  zones={selectedLayout.zonesJson || []}
-                  orientation={selectedLayout.orientation}
-                  screenWidth={selectedLayout.width}
-                  screenHeight={selectedLayout.height}
+              {shown.map((layout) => (
+                <LayoutCard
+                  key={layout.id}
+                  layout={layout}
+                  selected={layout.id === value.layoutId}
+                  onSelect={() => onChange({ ...value, layoutId: layout.id })}
                 />
-              </div>
+              ))}
             </div>
           ) : (
-            <div className="flex items-center justify-center h-48 text-muted-foreground text-sm border border-dashed rounded-md">
-              Chọn layout để xem trước
-            </div>
+            <EmptyState icon={LayoutTemplate} title="Chưa có bố cục nào ở chiều này" />
           )}
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     </div>
+  );
+}
+
+function LayoutCard({
+  layout,
+  selected,
+  onSelect,
+}: {
+  layout: LayoutSelectDto;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      className={cn(
+        "rounded-lg border p-3 text-left",
+        selected ? "border-primary ring-1 ring-primary" : "border-border hover:border-line-strong",
+      )}
+    >
+      <span className="grid h-[92px] place-items-center rounded-md bg-surface-2">
+        <LayoutMini layout={layout} height={layoutRatio(layout) < 1 ? 78 : 70} />
+      </span>
+      <span className="mt-2.5 block truncate font-semibold">{layout.name}</span>
+      <span className="mt-1 block text-xs text-muted-foreground">{layoutSizeText(layout)}</span>
+    </button>
   );
 }

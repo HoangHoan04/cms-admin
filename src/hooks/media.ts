@@ -14,11 +14,12 @@ import type {
 import { API_ENDPOINTS, rootApiService } from "@/services";
 
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationMedia = (params: PaginationDto<FilterMediaDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<MediaDto>>({
     queryKey: [API_ENDPOINTS.MEDIA.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.MEDIA.PAGINATION, params),
   });
 
@@ -51,7 +52,7 @@ export const useMediaDetail = (id: string | undefined | null) => {
   };
 };
 
-export const useCreateMedia = () => {
+export const useCreateMedia = (options?: { silent?: boolean }) => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
@@ -63,12 +64,15 @@ export const useCreateMedia = () => {
       queryClient.invalidateQueries({
         queryKey: [API_ENDPOINTS.MEDIA.PAGINATION],
       });
-      showToast({
-        type: "success",
-        message: res.message || "Tạo media thành công",
-        title: "Thành công",
-        timeout: 3000,
-      });
+      queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MEDIA.SELECT_BOX] });
+      if (!options?.silent) {
+        showToast({
+          type: "success",
+          message: res.message || "Tạo media thành công",
+          title: "Thành công",
+          timeout: 3000,
+        });
+      }
     },
     onError: (error: Error) => {
       showToast({
@@ -181,6 +185,7 @@ export const useImportYoutube = () => {
       queryClient.invalidateQueries({
         queryKey: [API_ENDPOINTS.MEDIA.PAGINATION],
       });
+      queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MEDIA.SELECT_BOX] });
       showToast({
         type: "success",
         message: res.message || "Tải video từ YouTube thành công",

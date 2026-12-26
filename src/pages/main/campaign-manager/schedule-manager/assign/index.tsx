@@ -1,301 +1,151 @@
-import { enumData, type PlaylistTargetType } from "@/common/enums";
-import { formatDate, formatTime, getDayLabel } from "@/common/helpers/formatHelper";
-import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
-import { ActionConfirm } from "@/components/layout/ActionConfirm";
+import { formatClock, targetName } from "@/common/helpers";
+import { EmptyState } from "@/components/common/EmptyState";
+import { layoutRatio } from "@/components/common/LayoutPreview";
 import BaseView from "@/components/layout/BaseView";
-import { CommonActions } from "@/components/layout/CommonActions";
-import { RowActions } from "@/components/layout/RowActions";
-import type { RowAction, TableColumn } from "@/components/layout/TableCustom";
-import TableCustom from "@/components/layout/TableCustom";
+import { useConfirm } from "@/components/layout/confirm";
+import { ApprovalTag } from "@/components/playlist/ApprovalTag";
+import { loopSeconds } from "@/components/playlist/playback";
+import PlaylistScreen from "@/components/playlist/PlaylistScreen";
+import { playlistPaths } from "@/components/playlist/usePlaylistActions";
+import TargetTable from "@/components/schedule/TargetTable";
 import { Button } from "@/components/ui/button";
-import { StatusTag } from "@/components/ui/status-tag";
-import type {
-  CreatePlaylistTargetDto,
-  PlaylistTargetDto,
-  UpdatePlaylistTargetDto,
-} from "@/dto/playlist.dto";
-import { useSelectBoxBranch } from "@/hooks/branch";
-import { useSelectBoxDevice } from "@/hooks/device";
-import { useSelectBoxDeviceGroup } from "@/hooks/device-group";
+import type { PlaylistTargetDto } from "@/dto";
 import {
-  useCreatePlaylistTarget,
   useDeletePlaylistTarget,
+  useListPlaylistItems,
   useListPlaylistTargets,
   usePlaylistDetail,
-  useUpdatePlaylistTarget,
+  useTogglePlaylistTargetStatus,
 } from "@/hooks/playlist";
-import { useSelectBoxTimeSlot } from "@/hooks/time-slot";
-import { useRouter } from "@/routes/hooks";
-import { ArrowLeft, Edit, Trash2 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
-import PlaylistTargetSheet from "./components/PlaylistTargetSheet";
-
-function getTargetName(target: PlaylistTargetDto) {
-  if (target.device?.name) return target.device.name;
-  if (target.branch?.name) return target.branch.name;
-  if (target.deviceGroup?.name) return target.deviceGroup.name;
-  return target.deviceId || target.branchId || target.deviceGroupId || "—";
-}
+import { Eye, ListVideo, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import ScheduleForm from "../ScheduleForm";
 
 export default function ScheduleAssignPage() {
-  const { playlistId } = useParams<{ playlistId: string }>();
-  const router = useRouter();
-  const confirmRef = useRef<ActionConfirmRef>(null);
-
-  const { data: playlist, isLoading: loadingPlaylist } = usePlaylistDetail(playlistId);
-  const { data: targets, isLoading: loadingTargets, refetch } = useListPlaylistTargets(playlistId);
-
-  const { data: timeSlots } = useSelectBoxTimeSlot();
-  const { data: branchOptions } = useSelectBoxBranch();
-  const { data: groupOptions } = useSelectBoxDeviceGroup();
-  const { data: devices } = useSelectBoxDevice();
-
-  const { onCreateTarget } = useCreatePlaylistTarget();
-  const { onUpdateTarget } = useUpdatePlaylistTarget();
+  const { playlistId } = useParams();
+  const confirm = useConfirm();
+  const { data: playlist, isLoading } = usePlaylistDetail(playlistId);
+  const { data: items = [] } = useListPlaylistItems(playlistId ? { playlistId } : null);
+  const approved = playlist?.approvalStatus === "APPROVED";
+  // Máy chủ báo lỗi khi hỏi lịch của danh sách phát chưa duyệt
+  const targets = useListPlaylistTargets(approved ? playlistId : undefined);
+  const { onToggleTargetStatus } = useTogglePlaylistTargetStatus();
   const { onDeleteTarget } = useDeletePlaylistTarget();
+  const [form, setForm] = useState<{ target?: PlaylistTargetDto } | null>(null);
 
-  const [openCreate, setOpenCreate] = useState(false);
-  const [editTarget, setEditTarget] = useState<PlaylistTargetDto | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<PlaylistTargetDto | null>(null);
-
-  const targetOptions = useMemo(
-    () => ({
-      DEVICE: (devices || []).map((d) => ({
-        id: d.id,
-        name: d.name || d.deviceCode || d.id,
-      })),
-      BRANCH: branchOptions || [],
-      DEVICE_GROUP: groupOptions || [],
-      ALL: [
-        ...(devices || []).map((d) => ({
-          id: d.id,
-          name: d.name || d.deviceCode || d.id,
-        })),
-        ...(branchOptions || []),
-        ...(groupOptions || []),
-      ],
-    }),
-    [devices, branchOptions, groupOptions],
-  );
-
-  const handleCreate = async (payload: CreatePlaylistTargetDto) => {
-    await onCreateTarget({ ...payload, playlistId: playlistId! });
-    await refetch();
-  };
-
-  const handleUpdate = async (payload: UpdatePlaylistTargetDto) => {
-    await onUpdateTarget(payload);
-    await refetch();
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    await onDeleteTarget(deleteTarget.id);
-    await refetch();
-    setDeleteTarget(null);
-  };
-
-  const columns: TableColumn<PlaylistTargetDto>[] = [
-    {
-      field: "targetType",
-      header: "Loại",
-      width: 130,
-      body: (row) =>
-        enumData.PLAYLIST_TARGET_TYPE[row.targetType as PlaylistTargetType]?.name || row.targetType,
-    },
-    {
-      field: "targetName",
-      header: "Đối tượng",
-      width: 220,
-      body: (row) => getTargetName(row),
-    },
-    {
-      field: "timeSlot",
-      header: "Khung giờ",
-      width: 140,
-      body: (row) =>
-        row.timeSlot
-          ? `${formatTime(row.timeSlot.startTime, "HH:mm")} - ${formatTime(row.timeSlot.endTime, "HH:mm")}`
-          : "Cả ngày",
-    },
-    {
-      field: "startDate",
-      header: "Từ ngày",
-      width: 120,
-      body: (row) => formatDate(row.startDate),
-    },
-    {
-      field: "endDate",
-      header: "Đến ngày",
-      width: 120,
-      body: (row) => formatDate(row.endDate),
-    },
-    {
-      field: "recurrenceType",
-      header: "Lặp lại",
-      width: 120,
-      body: (row) =>
-        enumData.RECURRENCE_TYPE[
-          (row.recurrenceType || "NONE") as keyof typeof enumData.RECURRENCE_TYPE
-        ]?.name ||
-        row.recurrenceType ||
-        "—",
-    },
-    {
-      field: "recurrenceDaysOfWeek",
-      header: "Thứ",
-      width: 180,
-      body: (row) =>
-        row.recurrenceDaysOfWeek
-          ? row.recurrenceDaysOfWeek
-              .split(",")
-              .map((d) => getDayLabel(d))
-              .join(", ")
-          : "—",
-    },
-    {
-      field: "priority",
-      header: "Ưu tiên",
-      width: 90,
-      align: "center",
-    },
-    {
-      field: "isActive",
-      header: "Trạng thái",
-      width: 120,
-      align: "center",
-      body: (row) => (
-        <StatusTag
-          severity={row.isActive ? "success" : "danger"}
-          value={row.isActive ? "Đang bật" : "Đã tắt"}
-        />
-      ),
-    },
-  ];
-
-  const rowActions: RowAction<PlaylistTargetDto>[] = [
-    {
-      key: "edit",
-      icon: <Edit className="size-3.5" />,
-      tooltip: "Chỉnh sửa",
-      severity: "warning",
-      onClick: (record) => setEditTarget(record),
-    },
-    {
-      key: "toggle",
-      icon: <Trash2 className="size-3.5" />,
-      tooltip: "Xóa lịch phát",
-      severity: "danger",
-      onClick: (record) => {
-        setDeleteTarget(record);
-        confirmRef.current?.show();
-      },
-    },
-  ];
-
-  if (loadingPlaylist) {
-    return (
-      <BaseView isLoading>
-        <div />
-      </BaseView>
-    );
-  }
-
+  if (isLoading) return <BaseView isLoading />;
   if (!playlist) {
     return (
       <BaseView>
-        <p className="p-6 text-sm text-muted-foreground">Không tìm thấy playlist</p>
+        <EmptyState icon={ListVideo} title="Không tìm thấy danh sách phát này" />
       </BaseView>
     );
   }
 
-  if (playlist.approvalStatus !== enumData.PLAYLIST_STATUS.APPROVED.code) {
-    return (
-      <BaseView>
-        <div className="p-6 space-y-3">
-          <p className="text-sm text-muted-foreground">
-            Chỉ playlist đã duyệt mới được gán lịch phát.
-          </p>
-          <Button variant="outline" onClick={() => router.back()}>
-            Quay lại
-          </Button>
-        </div>
-      </BaseView>
-    );
-  }
+  const zones = playlist.layout?.zonesJson ?? [];
+  const addButton = approved && (
+    <Button onClick={() => setForm({})}>
+      <Plus />
+      Thêm lịch
+    </Button>
+  );
+
+  const toggle = (row: PlaylistTargetDto) =>
+    confirm({
+      title: row.isActive
+        ? `Tắt lịch phát tới ${targetName(row)}?`
+        : `Bật lại lịch phát tới ${targetName(row)}?`,
+      message: row.isActive
+        ? "Màn hình sẽ chuyển sang lịch ưu tiên kế tiếp. Bạn có thể bật lại bất cứ lúc nào."
+        : "Lịch được áp dụng lại ngay nếu đang trong thời hạn.",
+      confirmText: row.isActive ? "Tắt lịch" : "Bật lịch",
+      onConfirm: () => onToggleTargetStatus({ id: row.id, isActive: !row.isActive }),
+    });
+
+  const remove = (row: PlaylistTargetDto) =>
+    confirm({
+      title: `Xoá lịch phát tới ${targetName(row)}?`,
+      message: "Lịch bị xoá hẳn và không khôi phục được.",
+      confirmText: "Xoá lịch",
+      destructive: true,
+      onConfirm: () => onDeleteTarget(row.id),
+    });
 
   return (
-    <BaseView>
-      <div className="flex items-center gap-3 mb-4">
-        <Button variant="outline" size="icon" onClick={() => router.back()}>
-          <ArrowLeft className="size-4" />
-        </Button>
-        <div>
-          <h1 className="text-xl font-semibold">Lịch phát: {playlist.name}</h1>
-          <p className="text-sm text-muted-foreground">Layout: {playlist.layout?.name || "—"}</p>
+    <BaseView
+      title={playlist.name}
+      className="flex flex-col"
+      actions={
+        <>
+          <Button variant="outline" asChild>
+            <Link to={playlistPaths.detail(playlist.id)}>
+              <Eye />
+              Xem nội dung
+            </Link>
+          </Button>
+          {addButton}
+        </>
+      }
+    >
+      <div className="flex shrink-0 items-center gap-4 border-b border-border px-5 py-4">
+        <div style={{ width: 72 * layoutRatio(playlist.layout) }} className="shrink-0">
+          <PlaylistScreen layout={playlist.layout} items={items} />
+        </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold">{playlist.name}</h2>
+            <ApprovalTag status={playlist.approvalStatus} />
+          </div>
+          <p className="mt-1 text-muted-foreground">
+            {playlist.layout?.name}, {items.length} media, vòng phát{" "}
+            {formatClock(loopSeconds(items, zones))}
+          </p>
+          {!approved && (
+            <p className="mt-1 text-warn">Cần duyệt danh sách phát trước khi thêm lịch.</p>
+          )}
         </div>
       </div>
-
-      <TableCustom<PlaylistTargetDto>
-        data={targets || []}
-        columns={columns}
-        loading={loadingTargets}
-        rowActions={rowActions}
-        stripedRows
-        showGridlines
-        scrollable
-        emptyText="Chưa có lịch phát nào"
-        toolbar={{
-          show: true,
-          align: "between",
-          leftContent: (
-            <RowActions
-              actions={[CommonActions.create(() => setOpenCreate(true), "Thêm lịch phát")]}
-              justify="start"
-              gap="medium"
-            />
-          ),
-          showRefreshButton: true,
-          onRefresh: refetch,
-        }}
+      <TargetTable
+        data={targets.data ?? []}
+        loading={targets.isLoading}
+        error={targets.error}
+        onRefresh={targets.refetch}
+        onRowClick={(row) => setForm({ target: row })}
+        emptyAction={addButton}
+        rowActions={[
+          {
+            key: "edit",
+            label: "Chỉnh sửa",
+            icon: Pencil,
+            onClick: (row) => setForm({ target: row }),
+          },
+          {
+            key: "off",
+            label: "Tắt lịch",
+            icon: Pause,
+            visible: (row) => row.isActive,
+            onClick: toggle,
+          },
+          {
+            key: "on",
+            label: "Bật lịch",
+            icon: Play,
+            visible: (row) => !row.isActive,
+            onClick: toggle,
+          },
+          {
+            key: "delete",
+            label: "Xoá lịch",
+            icon: Trash2,
+            destructive: true,
+            onClick: remove,
+          },
+        ]}
       />
-
-      <PlaylistTargetSheet
-        open={openCreate}
-        onClose={() => setOpenCreate(false)}
-        playlistId={playlistId!}
-        timeSlots={timeSlots}
-        targetOptions={targetOptions}
-        existingTargets={targets}
-        onSubmit={handleCreate}
-      />
-
-      {editTarget && (
-        <PlaylistTargetSheet
-          open={!!editTarget}
-          onClose={() => setEditTarget(null)}
-          playlistId={playlistId!}
-          timeSlots={timeSlots}
-          targetOptions={targetOptions}
-          existingTargets={targets}
-          initData={editTarget}
-          isEdit
-          onSubmit={async (payload) => {
-            await handleUpdate({ ...payload, id: editTarget.id });
-            setEditTarget(null);
-          }}
-        />
+      {form && (
+        <ScheduleForm playlist={playlist} target={form.target} onClose={() => setForm(null)} />
       )}
-
-      <ActionConfirm
-        ref={confirmRef}
-        title="Xóa lịch phát"
-        message="Bạn có chắc chắn muốn xóa lịch phát này?"
-        confirmText="Xóa"
-        variant="destructive"
-        onConfirm={handleConfirmDelete}
-      />
     </BaseView>
   );
 }

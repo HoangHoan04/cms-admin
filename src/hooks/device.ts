@@ -16,11 +16,12 @@ import type {
 
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationDevice = (params: PaginationDto<FilterDeviceDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<DeviceDto>>({
     queryKey: [API_ENDPOINTS.DEVICE.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.DEVICE.PAGINATION, params),
   });
 
@@ -135,6 +136,7 @@ export const useToggleDeviceStatus = () => {
 };
 
 export const useSendDeviceCommand = () => {
+  const queryClient = useQueryClient();
   const { showToast } = useToast();
 
   const { mutateAsync: onSendCommand, isPending: isLoading } = useMutation({
@@ -142,6 +144,7 @@ export const useSendDeviceCommand = () => {
       rootApiService.post(API_ENDPOINTS.DEVICE.SEND_COMMAND, data) as Promise<SuccessResponse>,
 
     onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.DEVICE.COMMANDS] });
       showToast({
         type: "success",
         message: res.message || "Gửi lệnh thành công",
@@ -313,7 +316,9 @@ export interface DiscoveredDeviceDto {
 }
 
 export const useDiscoverLocalDevices = (enabled: boolean = false) => {
-  const { data, isLoading, refetch, error, isFetching } = useQuery<SuccessResponse<DiscoveredDeviceDto[]>>({
+  const { data, isLoading, refetch, error, isFetching } = useQuery<
+    SuccessResponse<DiscoveredDeviceDto[]>
+  >({
     queryKey: [API_ENDPOINTS.DEVICE.DISCOVER_LOCAL],
     queryFn: () => rootApiService.get(API_ENDPOINTS.DEVICE.DISCOVER_LOCAL),
     enabled,

@@ -70,7 +70,7 @@ export interface UpdateDeviceDto {
   isSupported?: boolean;
   isOutdoor?: boolean;
   customId?: string;
-  groupId?: string;
+  groupId?: string | null;
   screenResolutionId?: string;
   branchId?: string;
 }

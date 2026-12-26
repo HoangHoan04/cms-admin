@@ -3,9 +3,9 @@ import AppLayout from "@/layout/AppLayout";
 import LoginPage from "@/pages/auth/LoginPage";
 import EmergencyManagerPage from "@/pages/main/campaign-manager/emergency-manager";
 import PlaylistManagerPage from "@/pages/main/campaign-manager/playlist-manager";
-import AddPlaylistPage from "@/pages/main/campaign-manager/playlist-manager/add";
+import AddPlaylistPage from "@/pages/main/campaign-manager/playlist-manager/wizard/AddPlaylistPage";
 import DetailPlaylistPage from "@/pages/main/campaign-manager/playlist-manager/detail";
-import EditPlaylistPage from "@/pages/main/campaign-manager/playlist-manager/edit";
+import EditPlaylistPage from "@/pages/main/campaign-manager/playlist-manager/wizard/EditPlaylistPage";
 import ScheduleManagerPage from "@/pages/main/campaign-manager/schedule-manager";
 import ScheduleAssignPage from "@/pages/main/campaign-manager/schedule-manager/assign";
 import TimeSlotManagerPage from "@/pages/main/campaign-manager/time-slot-manager";
@@ -13,7 +13,7 @@ import MediaManagerPage from "@/pages/main/content-manager/media-manager";
 import DeviceGroupManagerPage from "@/pages/main/device-manager/device-group-manager";
 import DeviceManagerPage from "@/pages/main/device-manager/device-list";
 import DeviceDetailPage from "@/pages/main/device-manager/device-list/detail";
-import EditDevicePage from "@/pages/main/device-manager/device-list/edit";
+import EditDevicePage from "@/pages/main/device-manager/device-list/EditDevicePage";
 import DeviceMonitorPage from "@/pages/main/device-manager/device-monitor";
 import DevicePendingPage from "@/pages/main/device-manager/device-pending";
 import HomePage from "@/pages/main/home";
@@ -21,20 +21,20 @@ import BranchManagerPage from "@/pages/main/hr-manager/branch-manager";
 import CompanyManagerPage from "@/pages/main/hr-manager/company-manager";
 import DepartmentManagerPage from "@/pages/main/hr-manager/department-manager";
 import EmployeeManagerPage from "@/pages/main/hr-manager/employee-manager";
-import AddEmployeePage from "@/pages/main/hr-manager/employee-manager/add";
+import EmployeeFormPage from "@/pages/main/hr-manager/employee-manager/add";
 import DetailEmployeePage from "@/pages/main/hr-manager/employee-manager/detail";
-import EditEmployeePage from "@/pages/main/hr-manager/employee-manager/edit";
 import LayoutManagerPage from "@/pages/main/layout-manager/layout-list";
-import AddLayoutPage from "@/pages/main/layout-manager/layout-list/add";
-import DetailLayoutPage from "@/pages/main/layout-manager/layout-list/detail";
-import EditLayoutPage from "@/pages/main/layout-manager/layout-list/edit";
+import AddLayoutPage from "@/pages/main/layout-manager/layout-list/AddLayoutPage";
+import DetailLayoutPage from "@/pages/main/layout-manager/layout-list/DetailLayoutPage";
+import EditLayoutPage from "@/pages/main/layout-manager/layout-list/EditLayoutPage";
 import ScreenResolutionManagerPage from "@/pages/main/layout-manager/screen-resolution";
 import ActionLogManagerPage from "@/pages/main/report-manager/action-log";
 import DisplayAvailabilityPage from "@/pages/main/report-manager/display-availability";
 import PlayLogManagerPage from "@/pages/main/report-manager/play-log";
 import AssignPermissionPage from "@/pages/main/role-manager/assign-permission";
 import RoleListPage from "@/pages/main/role-manager/role-list";
-import RoleEmployeePage from "@/pages/main/role-manager/role-list/list-role-employee";
+import RoleEmployeePage from "@/pages/main/role-manager/role-list/RoleEmployeePage";
+import AppearancePage from "@/pages/main/system-settings/appearance";
 import SessionManagerPage from "@/pages/main/system-settings/session-manager";
 import UserManagerPage from "@/pages/main/system-settings/user-manager";
 import NotFound from "@/pages/other/NotFound";
@@ -171,11 +171,11 @@ export default function AppRoutes() {
             />
             <Route
               path={ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children.ADD_EMPLOYEE.path}
-              element={<AddEmployeePage />}
+              element={<EmployeeFormPage />}
             />
             <Route
               path={ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children.EDIT_EMPLOYEE.path}
-              element={<EditEmployeePage />}
+              element={<EmployeeFormPage />}
             />
             <Route
               path={ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children.DETAIL_EMPLOYEE.path}
@@ -203,6 +203,10 @@ export default function AppRoutes() {
             <Route
               path={ROUTES.MAIN.SYSTEM_SETTINGS.children.SESSION_MANAGER.path}
               element={<SessionManagerPage />}
+            />
+            <Route
+              path={ROUTES.MAIN.SYSTEM_SETTINGS.children.APPEARANCE.path}
+              element={<AppearancePage />}
             />
           </Route>
         </Route>

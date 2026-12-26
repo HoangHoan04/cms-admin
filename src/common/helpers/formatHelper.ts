@@ -15,7 +15,16 @@ export const formatFileSize = (bytes?: number) => {
     size /= 1024;
     unitIndex++;
   }
-  return `${size.toFixed(1)} ${units[unitIndex]}`;
+  return `${size.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ${units[unitIndex]}`;
+};
+
+/** Thời lượng dạng đồng hồ, ví dụ "01:35" hoặc "1:02:05" */
+export const formatClock = (seconds: number) => {
+  const total = Math.floor(seconds);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const hours = Math.floor(total / 3600);
+  const rest = `${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+  return hours ? `${hours}:${rest}` : rest;
 };
 
 /**
@@ -55,6 +64,17 @@ export function formatTotalDuration(seconds: number): string {
   if (h === 0) return `${m}m`;
   return `${h}h ${m}m`;
 }
+
+/** Tổng thời lượng bằng chữ, ví dụ "54 giờ 12 phút" hoặc "35 giây" */
+export const formatDurationText = (seconds: number) => {
+  const total = Math.round(seconds);
+  if (total < 60) return `${total} giây`;
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return [hours && `${hours.toLocaleString("vi-VN")} giờ`, minutes && `${minutes} phút`]
+    .filter(Boolean)
+    .join(" ");
+};
 
 /**
  * Format ngày giờ theo định dạng tùy chọn (dùng dayjs).
@@ -149,15 +169,17 @@ export const buildTimeIso = (time: string, date = dayjs().format("YYYY-MM-DD")) 
 
 /**
  * Format thời gian tương đối kiểu tiếng Việt (VD "5 phút trước").
- * @param dateString - Chuỗi ngày đầu vào.
- * @returns Chuỗi mô tả: "Vừa xong" (<60s), "X phút trước" (<60p), "X giờ trước" (<24h), hoặc "X ngày trước".
+ * @param dateInput - Chuỗi hoặc Date đầu vào, có thể trống.
+ * @returns Chuỗi mô tả: "Vừa xong" (<5s), "X giây trước", "X phút trước" (<60p), "X giờ trước" (<24h), hoặc "X ngày trước".
  */
-export const formatTimeAgo = (dateString: string) => {
-  const date = new Date(dateString);
+export const formatTimeAgo = (dateInput: string | Date | null | undefined) => {
+  if (!dateInput) return "Chưa có";
+  const date = new Date(dateInput);
   const now = new Date();
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
 
-  if (seconds < 60) return "Vừa xong";
+  if (seconds < 5) return "Vừa xong";
+  if (seconds < 60) return `${seconds} giây trước`;
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes} phút trước`;
   const hours = Math.floor(minutes / 60);
@@ -186,9 +208,7 @@ export const parseDateVN = (dateStr: string) => {
 export const findDuplicates = (arr: any[], key: string): string[] => {
   const seen: { [key: string]: boolean } = {};
   const duplicates: string[] = [];
-  let array = [];
-  array = arr;
-  for (const prop of array) {
+  for (const prop of arr) {
     if (seen[prop[key]]) {
       if (!duplicates.includes(prop[key])) {
         duplicates.push(prop[key]);

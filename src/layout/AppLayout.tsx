@@ -1,169 +1,51 @@
-import BackToTop from "@/components/common/BackToTop";
-import ConfigSetting from "@/components/common/ConfigSetting";
-import TabsBar from "@/components/common/TabsBar";
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import Watermark from "@/components/common/Watermark";
-import { cn } from "@/lib/utils";
+import ConfirmHost from "@/components/layout/ConfirmHost";
+import { useDeviceSocket } from "@/hooks/useDeviceSocket";
+import { useIsDark } from "@/hooks/useIsDark";
 import useDashboardStore from "@/store/dashboardStore";
 import { getRouteByPath } from "@/utils";
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import AppFooter from "./AppFooter";
-import AppNavbar from "./AppNavbar";
 import AppSidebar from "./AppSidebar";
+import CommandPalette from "./CommandPalette";
 
-export const AppLayout: React.FC = () => {
-  const settings = useDashboardStore((state) => state.settings);
-  const isMaximized = useDashboardStore((state) => state.isMaximized);
-  const location = useLocation();
-  useEffect(() => {
-    const root = window.document.documentElement;
-    if (settings.theme === "dark") {
-      root.classList.add("dark");
-    } else if (settings.theme === "light") {
-      root.classList.remove("dark");
-    } else {
-      const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      if (systemDark) {
-        root.classList.add("dark");
-      } else {
-        root.classList.remove("dark");
-      }
-    }
-  }, [settings.theme]);
+export default function AppLayout() {
+  const settings = useDashboardStore((s) => s.settings);
+  const isDark = useIsDark();
+  const { pathname } = useLocation();
+  useDeviceSocket();
 
   useEffect(() => {
-    if (settings.dynamicTitle) {
-      const path = location.pathname;
-      const route = getRouteByPath(path);
-      const title = route?.label || "Admin Dashboard";
+    const root = document.documentElement;
+    root.classList.toggle("dark", isDark);
+    root.classList.toggle("a11y-icons", settings.colorBlind);
+    root.classList.toggle("reduce-motion", settings.reduceMotion);
+    // Mọi cỡ chữ và khoảng cách tính theo rem, chữ nội dung là 13px khi gốc là 16px
+    root.style.fontSize = `${(settings.fontSize / 13) * 16}px`;
+  }, [isDark, settings.colorBlind, settings.reduceMotion, settings.fontSize]);
 
-      document.title = title;
-    }
-  }, [location.pathname, settings.dynamicTitle]);
-
-  const dynamicStyles: React.CSSProperties = {
-    "--primary": settings.primaryColor,
-    "--primary-foreground": "#ffffff",
-    "--radius": `${settings.borderRadius}px`,
-    fontFamily: `'${settings.fontFamily}', sans-serif`,
-    fontSize: `${settings.bodySize}px`,
-    fontWeight:
-      settings.fontWeight === "light"
-        ? 300
-        : settings.fontWeight === "normal"
-          ? 400
-          : settings.fontWeight === "medium"
-            ? 500
-            : 600,
-    filter:
-      cn(
-        settings.grayscale && "grayscale(100%)",
-        settings.colorBlind && "contrast(120%) saturate(130%) sepia(20%)",
-      ) || undefined,
-  } as React.CSSProperties;
-
-  const isRTL = settings.layoutMode === "RTL";
-  const showHeader = settings.layoutMode !== "without header";
-  const isBoxed = settings.layoutMode === "boxed" || settings.layoutMode === "horizontal box";
-
-  const isTwoColumn = settings.layoutMode === "two column";
-  const isSidebarLeft =
-    !isTwoColumn &&
-    settings.sidebarPosition === "left" &&
-    settings.layoutMode !== "horizontal" &&
-    settings.layoutMode !== "horizontal single" &&
-    settings.layoutMode !== "horizontal overlay" &&
-    settings.layoutMode !== "horizontal box";
-  const isSidebarRight =
-    !isTwoColumn &&
-    settings.sidebarPosition === "right" &&
-    settings.layoutMode !== "horizontal" &&
-    settings.layoutMode !== "horizontal single" &&
-    settings.layoutMode !== "horizontal overlay" &&
-    settings.layoutMode !== "horizontal box";
+  useEffect(() => {
+    const label = getRouteByPath(pathname)?.label;
+    document.title = label ? `${label} · Ledio` : "Ledio";
+  }, [pathname]);
 
   return (
-    <div
-      style={dynamicStyles}
-      dir={isRTL ? "rtl" : "ltr"}
-      className={cn(
-        "h-screen w-screen overflow-hidden bg-background text-foreground transition-all duration-300 flex flex-col",
-      )}
-    >
-      <style>{`
-        :root {
-          --primary: ${settings.primaryColor} !important;
-          --color-primary: ${settings.primaryColor} !important;
-          --radius: ${settings.borderRadius}px !important;
-          --radius-sm: ${settings.borderRadius * 0.6}px !important;
-          --radius-md: ${settings.borderRadius * 0.8}px !important;
-          --radius-lg: ${settings.borderRadius}px !important;
-          --radius-xl: ${settings.borderRadius * 1.4}px !important;
-          --radius-2xl: ${settings.borderRadius * 1.8}px !important;
-          --radius-3xl: ${settings.borderRadius * 2.2}px !important;
-          --radius-4xl: ${settings.borderRadius * 2.6}px !important;
-        }
-        
-        div:not(.no-override):not(.no-override *), 
-        p:not(.no-override):not(.no-override *), 
-        span:not(.no-override):not(.no-override *), 
-        a:not(.no-override):not(.no-override *), 
-        button:not(.no-override):not(.no-override *), 
-        input:not(.no-override):not(.no-override *), 
-        select:not(.no-override):not(.no-override *), 
-        textarea:not(.no-override):not(.no-override *), 
-        label:not(.no-override):not(.no-override *) {
-          font-family: '${settings.fontFamily}', sans-serif !important;
-          font-size: ${settings.bodySize}px !important;
-          font-weight: ${
-            settings.fontWeight === "light"
-              ? 300
-              : settings.fontWeight === "normal"
-                ? 400
-                : settings.fontWeight === "medium"
-                  ? 500
-                  : 600
-          } !important;
-          ${settings.boldText ? "font-weight: 700 !important;" : ""}
-          ${settings.italicText ? "font-style: italic !important;" : ""}
-        }
-        
-        h1, h2, h3, h4, h5, h6 {
-          font-family: '${settings.fontFamily}', sans-serif !important;
-          font-size: ${settings.titleSize}px !important;
-          ${settings.boldText ? "font-weight: 800 !important;" : "font-weight: 700 !important;"}
-          ${settings.italicText ? "font-style: italic !important;" : ""}
-          ${settings.uppercaseText ? "text-transform: uppercase !important;" : ""}
-        }
-        
-        .no-override, .no-override * {
-          ${settings.italicText ? "font-style: italic !important;" : ""}
-        }
-      `}</style>
-
+    <div className="flex h-dvh w-full overflow-hidden bg-app">
       <Watermark />
-      <ConfigSetting />
-      <BackToTop />
-      <div
-        className={cn(
-          "flex flex-1 flex-row w-full h-full overflow-hidden",
-          isBoxed && "max-w-7xl mx-auto shadow-xl bg-background border-x",
-        )}
-      >
-        {!isMaximized && (isTwoColumn || isSidebarLeft) && <AppSidebar />}
-
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          {showHeader && !isMaximized && <AppNavbar />}
-          <TabsBar />
-          <main id="main-content-viewport" className="flex-1 overflow-y-auto bg-muted/10 relative">
+      <CommandPalette />
+      <ConfirmHost />
+      <AppSidebar />
+      <main className="min-w-0 flex-1 lg:py-2 lg:pr-2">
+        <div
+          id="main-content-viewport"
+          className="relative h-full overflow-hidden bg-background lg:rounded-xl lg:border lg:border-border"
+        >
+          <ErrorBoundary key={pathname}>
             <Outlet />
-          </main>
-          {!isMaximized && <AppFooter />}
+          </ErrorBoundary>
         </div>
-        {isSidebarRight && !isMaximized && <AppSidebar />}
-      </div>
+      </main>
     </div>
   );
-};
-
-export default AppLayout;
+}

@@ -10,14 +10,14 @@ import type {
   UpdateDepartmentDto,
 } from "@/dto";
 
-import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationDepartment = (params: PaginationDto<FilterDepartmentDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<DepartmentDto>>({
     queryKey: [API_ENDPOINTS.DEPARTMENT.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.DEPARTMENT.PAGINATION, params),
   });
 
@@ -53,7 +53,6 @@ export const useDepartmentDetail = (id: string | undefined | null) => {
 export const useCreateDepartment = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onCreateDepartment, isPending: isLoading } = useMutation({
     mutationFn: (data: CreateDepartmentDto) =>
@@ -71,7 +70,6 @@ export const useCreateDepartment = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -89,7 +87,6 @@ export const useCreateDepartment = () => {
 export const useUpdateDepartment = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onUpdateDepartment, isPending: isLoading } = useMutation({
     mutationFn: (data: UpdateDepartmentDto) =>
@@ -107,7 +104,6 @@ export const useUpdateDepartment = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({

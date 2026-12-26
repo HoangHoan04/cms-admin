@@ -11,7 +11,7 @@ interface RequestOptions {
 
 const handleTimeout = (timeout: number) =>
   new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error("Request timed out")), timeout),
+    setTimeout(() => reject(new Error("Tải quá lâu, hãy thử lại")), timeout),
   );
 
 let isRefreshing = false;
@@ -152,24 +152,12 @@ const request = async <T>(
 const rootApiService = {
   get: <T>(url: string, headers?: Record<string, string>, timeout?: number) =>
     request<T>(url, "GET", { headers, timeout }),
-  post: <T>(
-    url: string,
-    body?: any,
-    headers?: Record<string, string>,
-    timeout?: number,
-  ) => request<T>(url, "POST", { body, headers, timeout }),
-  put: <T>(
-    url: string,
-    body?: any,
-    headers?: Record<string, string>,
-    timeout?: number,
-  ) => request<T>(url, "PUT", { body, headers, timeout }),
-  patch: <T>(
-    url: string,
-    body?: any,
-    headers?: Record<string, string>,
-    timeout?: number,
-  ) => request<T>(url, "PATCH", { body, headers, timeout }),
+  post: <T>(url: string, body?: any, headers?: Record<string, string>, timeout?: number) =>
+    request<T>(url, "POST", { body, headers, timeout }),
+  put: <T>(url: string, body?: any, headers?: Record<string, string>, timeout?: number) =>
+    request<T>(url, "PUT", { body, headers, timeout }),
+  patch: <T>(url: string, body?: any, headers?: Record<string, string>, timeout?: number) =>
+    request<T>(url, "PATCH", { body, headers, timeout }),
   delete: <T>(url: string, headers?: Record<string, string>, timeout?: number) =>
     request<T>(url, "DELETE", { headers, timeout }),
   postWithProgress: <T>(
@@ -199,11 +187,20 @@ const rootApiService = {
           }
           return;
         }
-        const error = new Error(xhr.statusText);
+        // Máy chủ trả câu báo lỗi trong thân JSON, lỗi 5xx thì chỉ là chi tiết kỹ thuật
+        let message = "Máy chủ chưa nhận được tệp, hãy thử lại";
+        if (xhr.status < 500) {
+          try {
+            message = JSON.parse(xhr.responseText).message || message;
+          } catch {
+            // Giữ câu mặc định khi thân trả về không phải JSON
+          }
+        }
+        const error = new Error(message);
         (error as any).status = xhr.status;
         reject(error);
       };
-      xhr.onerror = () => reject(new Error("Network error"));
+      xhr.onerror = () => reject(new Error("Mất kết nối mạng, hãy thử lại"));
       xhr.ontimeout = () => reject(new Error("Request timed out"));
       xhr.send(body);
     }),

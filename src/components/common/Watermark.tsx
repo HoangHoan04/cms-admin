@@ -1,9 +1,14 @@
+import { useUser } from "@/store/authStore";
 import useDashboardStore from "@/store/dashboardStore";
 import React, { useMemo } from "react";
 
 export const Watermark: React.FC = () => {
   const isEnabled = useDashboardStore((state) => state.settings.watermark);
-  const text = useDashboardStore((state) => state.settings.watermarkText);
+  const customName = useDashboardStore((state) => state.settings.companyName);
+  const user = useUser();
+  const text = [customName || user?.company?.name || "Ledio", user?.username]
+    .filter(Boolean)
+    .join(" · ");
   const bgDataUrl = useMemo(() => {
     if (!isEnabled || !text) return "";
 

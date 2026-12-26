@@ -10,14 +10,14 @@ import type {
   UpdateScreenResolutionDto,
 } from "@/dto";
 
-import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationScreenResolution = (params: PaginationDto<FilterScreenResolutionDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<ScreenResolutionDto>>({
     queryKey: [API_ENDPOINTS.SCREEN_RESOLUTION.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.SCREEN_RESOLUTION.PAGINATION, params),
   });
 
@@ -53,7 +53,6 @@ export const useScreenResolutionDetail = (id: string | undefined | null) => {
 export const useCreateScreenResolution = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onCreateScreenResolution, isPending: isLoading } = useMutation({
     mutationFn: (data: CreateScreenResolutionDto) =>
@@ -71,7 +70,6 @@ export const useCreateScreenResolution = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -89,7 +87,6 @@ export const useCreateScreenResolution = () => {
 export const useUpdateScreenResolution = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onUpdateScreenResolution, isPending: isLoading } = useMutation({
     mutationFn: (data: UpdateScreenResolutionDto) =>
@@ -107,7 +104,6 @@ export const useUpdateScreenResolution = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({

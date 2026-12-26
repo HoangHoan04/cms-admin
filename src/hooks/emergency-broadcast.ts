@@ -10,13 +10,14 @@ import type {
 } from "@/dto";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationEmergencyBroadcast = (
   params: PaginationDto<FilterEmergencyBroadcastDto>,
 ) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<EmergencyBroadcastDto>>({
     queryKey: [API_ENDPOINTS.EMERGENCY_BROADCAST.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.EMERGENCY_BROADCAST.PAGINATION, params),
   });
 

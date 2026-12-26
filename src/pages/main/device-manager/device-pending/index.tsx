@@ -1,176 +1,118 @@
-import { enumData } from "@/common/enums";
-import type { ActionConfirmRef } from "@/components/layout/ActionConfirm";
-import { ActionConfirm } from "@/components/layout/ActionConfirm";
+import { osName } from "@/components/device/osTypes";
+import PairDeviceDialog, { type PairMode } from "@/components/device/PairDeviceDialog";
 import BaseView from "@/components/layout/BaseView";
-import type { RowAction, TableColumn } from "@/components/layout/TableCustom";
-import TableCustom from "@/components/layout/TableCustom";
-import { StatusTag } from "@/components/ui/status-tag";
-import type { DeviceDto, FilterDeviceDto, PaginationDto } from "@/dto";
+import { useConfirm } from "@/components/layout/confirm";
+import TableCustom, { type TableColumn } from "@/components/layout/TableCustom";
+import { Button } from "@/components/ui/button";
+import type { DeviceDto, FilterDeviceDto } from "@/dto";
 import { useApproveDevice, useDeleteDevice, usePaginationDevice } from "@/hooks/device";
-import { Check, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useTableList } from "@/hooks/table-list";
+import { Check, CheckCheck, CircleCheck, Plus, X } from "lucide-react";
+import { useState } from "react";
 
-const initFilter: FilterDeviceDto = {
-  status: enumData.DEVICE_STATUS.PENDING_ACTIVATION.code,
-  isDeleted: false,
-};
+const columns: TableColumn<DeviceDto>[] = [
+  {
+    field: "name",
+    header: "Thiết bị",
+    width: 200,
+    body: (row) => <span className="font-medium">{row.name}</span>,
+  },
+  { field: "deviceCode", header: "Mã thiết bị", width: 140, mono: true },
+  { field: "branch", header: "Chi nhánh", width: 140, body: (row) => row.branch?.name },
+  {
+    field: "osType",
+    header: "Hệ điều hành",
+    width: 130,
+    body: (row) => [osName(row.osType), row.osVersion].filter(Boolean).join(" "),
+  },
+  { field: "ipAddress", header: "Địa chỉ IP", width: 130, mono: true },
+  { field: "createdAt", header: "Đăng ký lúc", width: 140, type: "datetime" },
+];
 
 export default function DevicePendingPage() {
-  const [pagination, setPagination] = useState<PaginationDto<FilterDeviceDto>>({
-    skip: 0,
-    take: 10,
-    where: initFilter,
-  });
+  const confirm = useConfirm();
+  const list = useTableList<FilterDeviceDto>({ status: "PENDING_ACTIVATION", isDeleted: false });
+  const { data, total, isLoading, error, refetch } = usePaginationDevice(list.params);
+  const { onApproveDevice } = useApproveDevice();
+  const { onDeleteDevice } = useDeleteDevice();
+  const [pairMode, setPairMode] = useState<PairMode | null>(null);
 
-  const [selectedDevice, setSelectedDevice] = useState<DeviceDto | null>(null);
-  const [actionType, setActionType] = useState<"approve" | "delete" | null>(null);
-
-  const confirmRef = useRef<ActionConfirmRef>(null);
-
-  const { data, isLoading, refetch, total } = usePaginationDevice(pagination);
-  const { onApproveDevice, isLoading: isLoadingApprove } = useApproveDevice();
-  const { onDeleteDevice, isLoading: isLoadingDelete } = useDeleteDevice();
-
-  const handlePageChange = (page: number, pageSize: number) => {
-    setPagination((prev) => ({
-      ...prev,
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }));
-  };
-
-  const askConfirm = (record: DeviceDto, type: "approve" | "delete") => {
-    setSelectedDevice(record);
-    setActionType(type);
-    confirmRef.current?.show();
-  };
-
-  const handleConfirm = async () => {
-    if (!selectedDevice || !actionType) return;
-
-    if (actionType === "approve") {
-      await onApproveDevice({ id: selectedDevice.id });
-    } else {
-      await onDeleteDevice({ id: selectedDevice.id });
-    }
-
-    await refetch();
-    setSelectedDevice(null);
-    setActionType(null);
-  };
-
-  const columns: TableColumn<DeviceDto>[] = [
-    {
-      field: "name",
-      header: "Tên thiết bị",
-      width: 200,
-      frozen: true,
-    },
-    {
-      field: "deviceCode",
-      header: "Mã thiết bị",
-      width: 200,
-    },
-    {
-      field: "branch",
-      header: "Chi nhánh đề xuất",
-      width: 200,
-      body: (rowData) => rowData.branch?.name || "-",
-    },
-    {
-      field: "status",
-      header: "Trạng thái",
-      width: 150,
-      align: "center",
-      body: () => <StatusTag value="Chờ duyệt kích hoạt" color="#00FFFF" />,
-    },
-    {
-      field: "osType",
-      header: "Hệ điều hành",
-      width: 130,
-      body: (rowData) => rowData.osType || "-",
-    },
-    {
-      field: "createdAt",
-      header: "Ngày đăng ký",
-      width: 180,
-      body: (rowData) =>
-        rowData.createdAt ? new Date(rowData.createdAt).toLocaleString("vi-VN") : "-",
-    },
-    {
-      field: "ipAddress",
-      header: "IP đề xuất",
-      width: 130,
-      body: (rowData) => rowData.ipAddress || "-",
-    },
-  ];
-
-  const rowActions: RowAction<DeviceDto>[] = [
-    {
-      key: "approve",
-      icon: <Check className="size-3.5" />,
-      tooltip: "Phê duyệt kích hoạt",
-      severity: "success",
-      onClick: (record) => askConfirm(record, "approve"),
-    },
-    {
-      key: "delete",
-      icon: <Trash2 className="size-3.5" />,
-      tooltip: "Từ chối / Xóa",
-      severity: "danger",
-      onClick: (record) => askConfirm(record, "delete"),
-    },
-  ];
+  const approveAll = () =>
+    confirm({
+      title: `Duyệt cả ${data.length} thiết bị đang hiện?`,
+      message: "Các thiết bị này bắt đầu nhận lịch phát ngay sau khi duyệt.",
+      confirmText: "Duyệt tất cả",
+      onConfirm: async () => {
+        for (const device of data) await onApproveDevice({ id: device.id });
+      },
+    });
 
   return (
-    <BaseView>
-      <div className="flex items-center gap-3 mb-6">
-        <div>
-          <h1 className="text-xl font-semibold">Thiết bị chờ duyệt</h1>
-          <p className="text-sm text-muted-foreground">
-            Danh sách thiết bị kết nối mới qua mã pairing cần được duyệt trước khi hoạt động
-          </p>
-        </div>
-      </div>
-
-      <TableCustom<DeviceDto>
-        data={data || []}
+    <BaseView
+      actions={
+        <>
+          {data.length > 1 && (
+            <Button variant="outline" onClick={approveAll}>
+              <CheckCheck />
+              Duyệt tất cả
+            </Button>
+          )}
+          <Button onClick={() => setPairMode("code")}>
+            <Plus />
+            Kết nối thiết bị
+          </Button>
+        </>
+      }
+    >
+      <p className="shrink-0 border-b border-border px-5 py-3 text-muted-foreground">
+        Thiết bị đã nhập mã thành công và đang chờ xác nhận trước khi được phát nội dung.
+      </p>
+      <TableCustom
+        unit="thiết bị chờ duyệt"
+        data={data}
+        total={total}
         columns={columns}
-        loading={isLoading || isLoadingApprove || isLoadingDelete}
-        rowActions={rowActions}
-        stripedRows={true}
-        showGridlines={true}
-        scrollable={true}
-        emptyText="Không có thiết bị nào đang chờ duyệt"
-        pagination={{
-          current: Math.floor(pagination.skip / pagination.take) + 1,
-          pageSize: pagination.take,
-          total: total || 0,
-          showTotal: true,
-        }}
-        onPageChange={handlePageChange}
-        toolbar={{
-          show: true,
-          align: "right",
-          showRefreshButton: true,
-          onRefresh: refetch,
+        loading={isLoading}
+        error={error}
+        onRefresh={refetch}
+        list={list}
+        rowActionsWidth={190}
+        rowActions={[
+          {
+            key: "reject",
+            label: "Từ chối",
+            icon: X,
+            primary: "ghost",
+            onClick: (row) =>
+              confirm({
+                title: `Từ chối thiết bị ${row.name}?`,
+                message: "Thiết bị bị gỡ khỏi hệ thống. Muốn dùng thì phải kết nối lại từ đầu.",
+                confirmText: "Từ chối",
+                destructive: true,
+                onConfirm: () => onDeleteDevice({ id: row.id }),
+              }),
+          },
+          {
+            key: "approve",
+            label: "Duyệt",
+            icon: Check,
+            primary: true,
+            onClick: (row) => void onApproveDevice({ id: row.id }).catch(() => undefined),
+          },
+        ]}
+        empty={{
+          icon: CircleCheck,
+          title: "Không có thiết bị nào chờ duyệt",
+          description: "Thiết bị mới kết nối sẽ hiện ở đây để bạn xác nhận.",
         }}
       />
-
-      <ActionConfirm
-        ref={confirmRef}
-        type={actionType === "approve" ? "success" : "error"}
-        title={actionType === "approve" ? "Xác nhận duyệt kích hoạt" : "Xác nhận từ chối thiết bị"}
-        message={
-          actionType === "approve"
-            ? `Bạn có chắc chắn muốn phê duyệt thiết bị "${selectedDevice?.name}" hoạt động trên hệ thống không?`
-            : `Bạn có chắc chắn muốn từ chối kết nối và xóa thiết bị "${selectedDevice?.name}" không?`
-        }
-        confirmText={actionType === "approve" ? "Phê duyệt" : "Từ chối & Xóa"}
-        cancelText="Hủy"
-        variant={actionType === "delete" ? "destructive" : "default"}
-        onConfirm={handleConfirm}
-      />
+      {pairMode && (
+        <PairDeviceDialog
+          mode={pairMode}
+          onModeChange={setPairMode}
+          onClose={() => setPairMode(null)}
+        />
+      )}
     </BaseView>
   );
 }
