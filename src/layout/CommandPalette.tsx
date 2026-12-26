@@ -10,11 +10,19 @@ import { useIsDark } from "@/hooks/useIsDark";
 import { useCommandPalette } from "@/store/commandPaletteStore";
 import useDashboardStore from "@/store/dashboardStore";
 import { Command } from "cmdk";
-import { Camera, type LucideIcon, Monitor, Moon, Plus, Power, RefreshCw, Search, Sun } from "lucide-react";
+import {
+  Camera,
+  type LucideIcon,
+  Monitor,
+  Moon,
+  Plus,
+  Power,
+  RefreshCw,
+  Search,
+  Sun,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-
 
 const RECENT_KEY = "recent_searches_v2";
 const MAX_RECENT = 5;

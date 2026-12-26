@@ -116,7 +116,7 @@
   --dot-warn: #d98a0b;
   --dot-bad: #d93a3a;
   --dot-off: #8a929e;
-  --scrim: rgba(21,24,30,.38);
+  --scrim: rgba(21, 24, 30, 0.38);
   --logo-play: #2447d6;
   --pop-shadow: 0 16px 40px rgba(21, 24, 30, 0.18), 0 2px 6px rgba(21, 24, 30, 0.08);
 }
@@ -159,7 +159,7 @@
   --dot-warn: #e7a12e;
   --dot-bad: #f0605c;
   --dot-off: #7c8591;
-  --scrim: rgba(0,0,0,.6);
+  --scrim: rgba(0, 0, 0, 0.6);
   --logo-play: #7f97ff;
   --pop-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04);
 }

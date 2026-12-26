@@ -88,8 +88,7 @@ export default function DepartmentManagerPage() {
       key: "parentDepartmentCode",
       header: "Mã phòng ban cha",
       sampleValue: "",
-      exportFormatter: (_, row) =>
-        departments?.find((d) => d.id === row.parentDepartmentId)?.code,
+      exportFormatter: (_, row) => departments?.find((d) => d.id === row.parentDepartmentId)?.code,
     },
     { key: "description", header: "Mô tả", sampleValue: "Vận hành hệ thống CNTT" },
   ];
@@ -203,11 +202,7 @@ export default function DepartmentManagerPage() {
       />
 
       {form && (
-        <DepartmentFormDialog
-          id={form.id}
-          parentId={form.parentId}
-          onClose={() => setForm(null)}
-        />
+        <DepartmentFormDialog id={form.id} parentId={form.parentId} onClose={() => setForm(null)} />
       )}
       {detailId && (
         <DepartmentDetailPanel

@@ -50,8 +50,7 @@ export default function UserDetailPanel({
                   { label: "Số điện thoại", value: data?.phone },
                   {
                     label: "Nhân viên liên kết",
-                    value:
-                      data?.employee && `${data.employee.code}, ${data.employee.fullName}`,
+                    value: data?.employee && `${data.employee.code}, ${data.employee.fullName}`,
                   },
                   {
                     label: "Đăng nhập cuối",

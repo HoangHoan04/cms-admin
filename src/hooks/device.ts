@@ -136,6 +136,7 @@ export const useToggleDeviceStatus = () => {
 };
 
 export const useSendDeviceCommand = () => {
+  const queryClient = useQueryClient();
   const { showToast } = useToast();
 
   const { mutateAsync: onSendCommand, isPending: isLoading } = useMutation({
@@ -143,6 +144,7 @@ export const useSendDeviceCommand = () => {
       rootApiService.post(API_ENDPOINTS.DEVICE.SEND_COMMAND, data) as Promise<SuccessResponse>,
 
     onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.DEVICE.COMMANDS] });
       showToast({
         type: "success",
         message: res.message || "Gửi lệnh thành công",

@@ -125,9 +125,7 @@ export default function RoleListPage() {
         empty={{ icon: Shield, action: addButton }}
       />
       {form && <RoleFormDialog id={form.id} onClose={() => setForm(null)} />}
-      {employeesOf && (
-        <RoleEmployeesPanel id={employeesOf} onClose={() => setEmployeesOf(null)} />
-      )}
+      {employeesOf && <RoleEmployeesPanel id={employeesOf} onClose={() => setEmployeesOf(null)} />}
     </BaseView>
   );
 }
