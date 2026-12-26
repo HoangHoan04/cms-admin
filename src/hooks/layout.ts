@@ -10,14 +10,14 @@ import type {
   UpdateLayoutDto,
 } from "@/dto";
 
-import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationLayout = (params: PaginationDto<FilterLayoutDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<LayoutDto>>({
     queryKey: [API_ENDPOINTS.LAYOUT.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.LAYOUT.PAGINATION, params),
   });
 
@@ -53,7 +53,6 @@ export const useLayoutDetail = (id: string | undefined | null) => {
 export const useCreateLayout = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onCreateLayout, isPending: isLoading } = useMutation({
     mutationFn: (data: CreateLayoutDto) =>
@@ -69,7 +68,6 @@ export const useCreateLayout = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -87,7 +85,6 @@ export const useCreateLayout = () => {
 export const useUpdateLayout = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onUpdateLayout, isPending: isLoading } = useMutation({
     mutationFn: (data: UpdateLayoutDto) =>
@@ -103,7 +100,6 @@ export const useUpdateLayout = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({

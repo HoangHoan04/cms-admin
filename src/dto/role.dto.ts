@@ -11,9 +11,12 @@ export interface RoleDto extends BaseDto {
   roleStringify?: string;
   lstPathApiAccess?: string;
   lstPathApiNoAccess?: string;
+  /** Chỉ có trong danh sách phân trang */
+  employees?: { id: string; fullName: string }[];
 }
 
 export interface CreateRoleDto {
+  companyId: string;
   code: string;
   name: string;
   description?: string;

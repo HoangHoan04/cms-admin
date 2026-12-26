@@ -24,7 +24,7 @@ import type {
 import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 type HookOptions = {
   silent?: boolean;
@@ -46,6 +46,7 @@ function invalidatePlaylistItems(queryClient: ReturnType<typeof useQueryClient>)
 export const usePaginationPlaylist = (params: PaginationDto<FilterPlaylistDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<PlaylistDto>>({
     queryKey: [API_ENDPOINTS.PLAYLIST.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.PLAYLIST.PAGINATION, params),
   });
 

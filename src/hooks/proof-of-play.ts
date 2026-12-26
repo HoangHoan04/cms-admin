@@ -7,11 +7,12 @@ import type {
   ProofOfPlayKpiDto,
 } from "@/dto";
 import { API_ENDPOINTS, rootApiService } from "@/services";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 export const usePaginationProofOfPlay = (params: PaginationDto<ProofOfPlayFilterDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<ProofOfPlayDto>>({
     queryKey: [API_ENDPOINTS.PROOF_OF_PLAY.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.PROOF_OF_PLAY.PAGINATION, params),
   });
 

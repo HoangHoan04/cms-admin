@@ -5,18 +5,17 @@ import type {
   FilterEmployeeDto,
   PageResponse,
   PaginationDto,
-  RoleDataResponse,
   SuccessResponse,
   ToggleEmployeeStatusDto,
   UpdateEmployeeDto,
 } from "@/dto";
-import { useRouter } from "@/routes/hooks/use-router";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 export const usePaginationEmployee = (params: PaginationDto<FilterEmployeeDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<EmployeeDto>>({
     queryKey: [API_ENDPOINTS.EMPLOYEE.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.EMPLOYEE.PAGINATION, params),
   });
 
@@ -52,7 +51,6 @@ export const useEmployeeDetail = (id: string | undefined | null) => {
 export const useCreateEmployee = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onCreateEmployee, isPending: isLoading } = useMutation({
     mutationFn: (data: CreateEmployeeDto) =>
@@ -70,7 +68,6 @@ export const useCreateEmployee = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -88,7 +85,6 @@ export const useCreateEmployee = () => {
 export const useUpdateEmployee = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const router = useRouter();
 
   const { mutateAsync: onUpdateEmployee, isPending: isLoading } = useMutation({
     mutationFn: (data: UpdateEmployeeDto) =>
@@ -106,7 +102,6 @@ export const useUpdateEmployee = () => {
         title: "Thành công",
         timeout: 3000,
       });
-      router.back();
     },
     onError: (error: Error) => {
       showToast({
@@ -169,16 +164,3 @@ export const useSelectBoxEmployee = () => {
     error,
   };
 };
-
-export function useEmployeeRolesQuery(selectedEmployeeId: string) {
-  return useQuery<RoleDataResponse>({
-    queryKey: [API_ENDPOINTS.ROLE.GET_ROLES_BY_USER, selectedEmployeeId],
-    queryFn: async () => {
-      const res = await rootApiService.get(
-        `${API_ENDPOINTS.ROLE.GET_ROLES_BY_USER}${selectedEmployeeId}`,
-      );
-      return res as RoleDataResponse;
-    },
-    enabled: !!selectedEmployeeId,
-  });
-}

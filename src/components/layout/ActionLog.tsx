@@ -1,199 +1,86 @@
-import { enumData } from "@/common/enums";
 import { formatDateTime } from "@/common/helpers";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/common/EmptyState";
+import { PersonAvatar } from "@/components/common/PersonAvatar";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { StatusTag } from "@/components/ui/status-tag";
-import type { ActionLogDto, ActionLogFilterDto, PaginationDto } from "@/dto";
+import { getActionType } from "@/config/status";
+import type { ActionLogDto } from "@/dto";
 import { usePaginationActionLog } from "@/hooks/action-log";
-import { Eye, History } from "lucide-react";
-import { useTheme } from "next-themes";
-import { memo, useMemo, useState } from "react";
-import BaseView from "./BaseView";
-import type { PaginationConfig, RowAction, TableColumn } from "./TableCustom";
-import TableCustom from "./TableCustom";
+import { History } from "lucide-react";
+import { useState } from "react";
+import ActionLogDetail from "./ActionLogDetail";
 
-interface ActionLogProps {
+const STEP = 20;
+
+/** Lịch sử thao tác của một bản ghi, dạng dòng thời gian */
+export default function ActionLog({
+  functionType,
+  functionId,
+}: {
   functionType: string;
   functionId: string;
-  title?: string;
-}
-
-function ActionLog({ functionType, functionId, title }: ActionLogProps) {
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
-
-  const [pagination, setPagination] = useState<PaginationDto<ActionLogFilterDto>>({
+}) {
+  const [take, setTake] = useState(STEP);
+  const [selected, setSelected] = useState<ActionLogDto | null>(null);
+  const { data, total, isLoading } = usePaginationActionLog({
     skip: 0,
-    take: enumData.PAGE.PAGE_SIZE,
-    where: {},
+    take,
+    where: { functionId, functionType },
   });
 
-  const [selectedLog, setSelectedLog] = useState<ActionLogDto | null>(null);
+  if (isLoading) {
+    return (
+      <div className="grid flex-1 place-items-center py-10">
+        <Spinner className="size-5 text-muted-foreground" />
+      </div>
+    );
+  }
 
-  const queryPayload = useMemo(
-    () => ({
-      ...pagination,
-      where: {
-        functionId: functionId || "",
-        functionType: functionType || "",
-      },
-    }),
-    [pagination, functionId, functionType],
-  );
-
-  const { data, total, isLoading } = usePaginationActionLog(queryPayload);
-
-  const columns = useMemo<TableColumn<ActionLogDto>[]>(
-    () => [
-      {
-        field: "createdAt",
-        header: "Ngày tạo",
-        body: (rowData: ActionLogDto) => formatDateTime(rowData.createdAt, "DD/MM/YYYY HH:mm:ss"),
-        style: { width: "160px" },
-      },
-      {
-        field: "createdByName",
-        header: "Người thực hiện",
-        style: { width: "180px" },
-      },
-      {
-        field: "actionType",
-        header: "Hành động",
-        style: { width: "150px" },
-        body: (rowData: ActionLogDto) => {
-          const action = Object.values(enumData.ACTION_TYPE).find(
-            (item) => item.code === rowData.actionType,
-          );
-          const label = action?.name || rowData.actionType || "N/A";
-          return <StatusTag color={action?.color} value={label} />;
-        },
-      },
-      {
-        field: "description",
-        header: "Mô tả chi tiết",
-        style: { minWidth: "250px" },
-      },
-      {
-        field: "createdNote",
-        header: "Ghi chú",
-        style: { minWidth: "200px" },
-      },
-    ],
-    [],
-  );
-
-  const rowActions = useMemo<RowAction<ActionLogDto>[]>(
-    () => [
-      {
-        key: "view",
-        icon: <Eye className="size-3.5" />,
-        tooltip: "Xem chi tiết thay đổi",
-        severity: "info",
-        onClick: (record) => setSelectedLog(record),
-      },
-    ],
-    [],
-  );
-
-  const paginationConfig = useMemo<PaginationConfig>(
-    () => ({
-      total: total || 0,
-      current: Math.floor(pagination.skip / pagination.take) + 1,
-      pageSize: pagination.take,
-      showTotal: true,
-    }),
-    [total, pagination.skip, pagination.take],
-  );
-
-  const handlePageChange = (page: number, pageSize: number) => {
-    setPagination((prev) => ({
-      ...prev,
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }));
-  };
-
-  if (!functionId) return null;
+  if (!data.length) {
+    return <EmptyState icon={History} title="Chưa có thao tác nào" />;
+  }
 
   return (
-    <BaseView>
-      <div className="flex h-full flex-col items-center justify-start gap-4">
-        <span className="text-center text-lg font-black">{title || "Lịch sử thao tác"}</span>
-        <TableCustom<ActionLogDto>
-          data={data || []}
-          columns={columns}
-          loading={isLoading}
-          pagination={paginationConfig}
-          onPageChange={handlePageChange}
-          stripedRows={true}
-          rowActions={rowActions}
-          scrollable={true}
-          emptyText="Không có lịch sử thao tác"
-        />
-      </div>
-
-      <Dialog open={!!selectedLog} onOpenChange={() => setSelectedLog(null)}>
-        <DialogContent className="sm:max-w-4xl max-w-[calc(100%-2rem)]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <History className="size-4" />
-              Chi tiết thay đổi dữ liệu
-            </DialogTitle>
-          </DialogHeader>
-          {selectedLog && (
-            <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
-              <div
-                className={`rounded-lg border p-3 ${
-                  isDark ? "border-red-900/40 bg-red-950/10" : "border-red-200 bg-red-50/50"
-                }`}
+    <>
+      <ol>
+        {data.map((log) => {
+          const type = getActionType(log.actionType);
+          return (
+            <li key={log.id}>
+              <button
+                type="button"
+                onClick={() => setSelected(log)}
+                className="flex w-full gap-3 rounded-md px-2 py-2.5 text-left hover:bg-surface-2"
               >
-                <h3
-                  className={`mb-2 flex items-center gap-2 border-b pb-2 text-sm font-bold ${
-                    isDark ? "border-red-900/30 text-red-400" : "border-red-200 text-red-600"
-                  }`}
-                >
-                  <History className="size-4" /> Dữ liệu cũ (oldValue)
-                </h3>
-                <pre
-                  className={`m-0 max-h-96 overflow-auto font-mono text-xs whitespace-pre-wrap ${
-                    isDark ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
-                  {selectedLog.oldValue && Object.keys(selectedLog.oldValue).length > 0
-                    ? JSON.stringify(selectedLog.oldValue, null, 2)
-                    : "Không có dữ liệu cũ hoặc record được tạo mới."}
-                </pre>
-              </div>
-
-              <div
-                className={`rounded-lg border p-3 ${
-                  isDark ? "border-green-900/40 bg-green-950/10" : "border-green-200 bg-green-50/50"
-                }`}
-              >
-                <h3
-                  className={`mb-2 flex items-center gap-2 border-b pb-2 text-sm font-bold ${
-                    isDark
-                      ? "border-green-900/30 text-green-400"
-                      : "border-green-200 text-green-600"
-                  }`}
-                >
-                  <History className="size-4" /> Dữ liệu mới (newValue)
-                </h3>
-                <pre
-                  className={`m-0 max-h-96 overflow-auto font-mono text-xs whitespace-pre-wrap ${
-                    isDark ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
-                  {selectedLog.newValue && Object.keys(selectedLog.newValue).length > 0
-                    ? JSON.stringify(selectedLog.newValue, null, 2)
-                    : "Không có dữ liệu mới cập nhật."}
-                </pre>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </BaseView>
+                <PersonAvatar name={log.createdByName} className="mt-0.5" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-medium">{log.createdByName || "Hệ thống"}</span>
+                    <StatusTag tone={type.tone} value={type.name} dot={false} />
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {formatDateTime(log.createdAt, "DD/MM/YYYY HH:mm")}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block text-ink-2">
+                    {log.description || log.createdNote}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {data.length < total && (
+        <Button
+          variant="ghost"
+          className="mt-2 self-center"
+          onClick={() => setTake((prev) => prev + STEP)}
+        >
+          Xem thêm {total - data.length} thao tác
+        </Button>
+      )}
+      {selected && <ActionLogDetail log={selected} onClose={() => setSelected(null)} />}
+    </>
   );
 }
-
-export default memo(ActionLog);

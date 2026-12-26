@@ -8,7 +8,7 @@ import type {
   PaginationDto,
 } from "@/dto";
 import { API_ENDPOINTS, rootApiService } from "@/services";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 export const usePaginationDisplayAvailability = (
   params: PaginationDto<DisplayAvailabilityFilterDto>,
@@ -17,6 +17,7 @@ export const usePaginationDisplayAvailability = (
     PageResponse<DisplayAvailabilityDeviceItemDto>
   >({
     queryKey: [API_ENDPOINTS.DISPLAY_AVAILABILITY.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       rootApiService.post(
         API_ENDPOINTS.DISPLAY_AVAILABILITY.PAGINATION,

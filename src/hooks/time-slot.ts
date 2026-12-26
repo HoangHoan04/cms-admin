@@ -10,7 +10,7 @@ import type {
 } from "@/dto";
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const useTimeSlotDetail = (id: string | undefined | null) => {
   const { data, isLoading, refetch, error } = useQuery<{ data: TimeSlotDto }>({
@@ -30,6 +30,7 @@ export const useTimeSlotDetail = (id: string | undefined | null) => {
 export const usePaginationTimeSlot = (params: PaginationDto<FilterTimeSlotDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<TimeSlotDto>>({
     queryKey: [API_ENDPOINTS.TIME_SLOT.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.TIME_SLOT.PAGINATION, params),
   });
 

@@ -149,15 +149,17 @@ export const buildTimeIso = (time: string, date = dayjs().format("YYYY-MM-DD")) 
 
 /**
  * Format thời gian tương đối kiểu tiếng Việt (VD "5 phút trước").
- * @param dateString - Chuỗi ngày đầu vào.
- * @returns Chuỗi mô tả: "Vừa xong" (<60s), "X phút trước" (<60p), "X giờ trước" (<24h), hoặc "X ngày trước".
+ * @param dateInput - Chuỗi hoặc Date đầu vào, có thể trống.
+ * @returns Chuỗi mô tả: "Vừa xong" (<5s), "X giây trước", "X phút trước" (<60p), "X giờ trước" (<24h), hoặc "X ngày trước".
  */
-export const formatTimeAgo = (dateString: string) => {
-  const date = new Date(dateString);
+export const formatTimeAgo = (dateInput: string | Date | null | undefined) => {
+  if (!dateInput) return "Chưa có";
+  const date = new Date(dateInput);
   const now = new Date();
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
 
-  if (seconds < 60) return "Vừa xong";
+  if (seconds < 5) return "Vừa xong";
+  if (seconds < 60) return `${seconds} giây trước`;
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes} phút trước`;
   const hours = Math.floor(minutes / 60);

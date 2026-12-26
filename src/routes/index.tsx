@@ -21,9 +21,8 @@ import BranchManagerPage from "@/pages/main/hr-manager/branch-manager";
 import CompanyManagerPage from "@/pages/main/hr-manager/company-manager";
 import DepartmentManagerPage from "@/pages/main/hr-manager/department-manager";
 import EmployeeManagerPage from "@/pages/main/hr-manager/employee-manager";
-import AddEmployeePage from "@/pages/main/hr-manager/employee-manager/add";
+import EmployeeFormPage from "@/pages/main/hr-manager/employee-manager/add";
 import DetailEmployeePage from "@/pages/main/hr-manager/employee-manager/detail";
-import EditEmployeePage from "@/pages/main/hr-manager/employee-manager/edit";
 import LayoutManagerPage from "@/pages/main/layout-manager/layout-list";
 import AddLayoutPage from "@/pages/main/layout-manager/layout-list/add";
 import DetailLayoutPage from "@/pages/main/layout-manager/layout-list/detail";
@@ -34,7 +33,8 @@ import DisplayAvailabilityPage from "@/pages/main/report-manager/display-availab
 import PlayLogManagerPage from "@/pages/main/report-manager/play-log";
 import AssignPermissionPage from "@/pages/main/role-manager/assign-permission";
 import RoleListPage from "@/pages/main/role-manager/role-list";
-import RoleEmployeePage from "@/pages/main/role-manager/role-list/list-role-employee";
+import RoleEmployeePage from "@/pages/main/role-manager/role-list/RoleEmployeePage";
+import AppearancePage from "@/pages/main/system-settings/appearance";
 import SessionManagerPage from "@/pages/main/system-settings/session-manager";
 import UserManagerPage from "@/pages/main/system-settings/user-manager";
 import NotFound from "@/pages/other/NotFound";
@@ -171,11 +171,11 @@ export default function AppRoutes() {
             />
             <Route
               path={ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children.ADD_EMPLOYEE.path}
-              element={<AddEmployeePage />}
+              element={<EmployeeFormPage />}
             />
             <Route
               path={ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children.EDIT_EMPLOYEE.path}
-              element={<EditEmployeePage />}
+              element={<EmployeeFormPage />}
             />
             <Route
               path={ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.children.DETAIL_EMPLOYEE.path}
@@ -203,6 +203,10 @@ export default function AppRoutes() {
             <Route
               path={ROUTES.MAIN.SYSTEM_SETTINGS.children.SESSION_MANAGER.path}
               element={<SessionManagerPage />}
+            />
+            <Route
+              path={ROUTES.MAIN.SYSTEM_SETTINGS.children.APPEARANCE.path}
+              element={<AppearancePage />}
             />
           </Route>
         </Route>

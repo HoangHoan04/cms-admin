@@ -16,11 +16,12 @@ import type {
 
 import { API_ENDPOINTS, rootApiService } from "@/services";
 import { useToast } from "@/store/toastStore";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export const usePaginationDevice = (params: PaginationDto<FilterDeviceDto>) => {
   const { data, isLoading, refetch, error } = useQuery<PageResponse<DeviceDto>>({
     queryKey: [API_ENDPOINTS.DEVICE.PAGINATION, params],
+    placeholderData: keepPreviousData,
     queryFn: () => rootApiService.post(API_ENDPOINTS.DEVICE.PAGINATION, params),
   });
 
