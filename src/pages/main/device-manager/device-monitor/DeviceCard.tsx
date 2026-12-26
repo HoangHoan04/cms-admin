@@ -1,6 +1,10 @@
 import { ROUTES } from "@/common/constants";
 import { formatDateTime, formatTimeAgo } from "@/common/helpers";
-import { type DeviceCommandCode, deviceCommands, useDeviceCommand } from "@/components/device/commands";
+import {
+  type DeviceCommandCode,
+  deviceCommands,
+  useDeviceCommand,
+} from "@/components/device/commands";
 import { DeviceStatusTag } from "@/components/device/DeviceStatusTag";
 import { osName } from "@/components/device/osTypes";
 import { Button } from "@/components/ui/button";
@@ -16,7 +20,13 @@ import { Camera, CircleAlert, MoreHorizontal } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const detailPath = ROUTES.MAIN.DEVICE_MANAGER.children.DEVICE_LIST.children.DETAIL_DEVICE.path;
-const quickCommands: DeviceCommandCode[] = ["SCREENSHOT", "SYNC_NOW", "REBOOT", "POWER_OFF", "POWER_ON"];
+const quickCommands: DeviceCommandCode[] = [
+  "SCREENSHOT",
+  "SYNC_NOW",
+  "REBOOT",
+  "POWER_OFF",
+  "POWER_ON",
+];
 
 /** Lý do nội dung trên thẻ không còn là hình đang phát */
 const problems: Record<string, string> = {

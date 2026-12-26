@@ -33,6 +33,7 @@ export default function TargetTable({
   onRowClick,
   rowActions,
   emptyAction,
+  showPlaylist,
 }: {
   data: PlaylistTargetDto[];
   loading?: boolean;
@@ -41,10 +42,19 @@ export default function TargetTable({
   onRowClick?: (row: PlaylistTargetDto) => void;
   rowActions?: RowAction<PlaylistTargetDto>[];
   emptyAction?: ReactNode;
+  /** Thêm cột danh sách phát, dùng khi các lịch thuộc nhiều danh sách khác nhau */
+  showPlaylist?: boolean;
 }) {
   const now = dayjs(useNow());
 
   const columns: TableColumn<PlaylistTargetDto>[] = [
+    {
+      field: "playlist",
+      header: "Danh sách phát",
+      width: 180,
+      hidden: !showPlaylist,
+      body: (row) => <span className="font-medium">{row.playlist?.name}</span>,
+    },
     {
       field: "targetType",
       header: "Phát tới",
@@ -107,7 +117,9 @@ export default function TargetTable({
       empty={{
         icon: CalendarX2,
         title: "Chưa có lịch phát",
-        description: "Thêm lịch để danh sách phát này được chiếu lên màn hình.",
+        description: showPlaylist
+          ? "Đặt lịch cho một danh sách phát đã duyệt để chiếu lên màn hình này."
+          : "Thêm lịch để danh sách phát này được chiếu lên màn hình.",
         action: emptyAction,
       }}
       footnote="Khi trùng giờ, lịch có số ưu tiên nhỏ hơn được phát trước."

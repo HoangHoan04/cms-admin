@@ -1,312 +1,169 @@
-import { ROUTES } from "@/common/constants";
-import { enumData } from "@/common/enums";
-import { formatDateTime } from "@/common/helpers";
+import { EmptyState } from "@/components/common/EmptyState";
+import {
+  type DeviceCommandCode,
+  deviceCommands,
+  useDeviceCommand,
+} from "@/components/device/commands";
+import { DeviceStatusTag } from "@/components/device/DeviceStatusTag";
+import { devicePaths } from "@/components/device/paths";
 import ActionLog from "@/components/layout/ActionLog";
 import BaseView from "@/components/layout/BaseView";
-import { CommonActions } from "@/components/layout/CommonActions";
-import { RowActions } from "@/components/layout/RowActions";
+import { playlistPaths } from "@/components/playlist/usePlaylistActions";
+import TargetTable from "@/components/schedule/TargetTable";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
-import { StatusTag } from "@/components/ui/status-tag";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  useDeviceCommands,
-  useDeviceDetail,
-  useDeviceHeartbeats,
-  useDeviceScreenshots,
-  useSendDeviceCommand,
-} from "@/hooks/device";
-import { useRouter } from "@/routes/hooks";
-import { ArrowLeft, Camera, History, Info, Monitor, RefreshCw, Terminal } from "lucide-react";
-import { useParams } from "react-router-dom";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { DeviceDto, PlaylistTargetDto } from "@/dto";
+import { useDeviceDetail } from "@/hooks/device";
+import { useAllPlaylistTargets } from "@/hooks/overview";
+import { MonitorOff, MoreHorizontal, Pencil } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import DeviceCommandsTable from "./DeviceCommandsTable";
+import DeviceHeartbeats from "./DeviceHeartbeats";
+import DeviceOverview from "./DeviceOverview";
 
-function InfoItem({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="space-y-1">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <div className="text-sm font-medium wrap-break-word">{value ?? "-"}</div>
-    </div>
-  );
-}
+const MENU_COMMANDS: DeviceCommandCode[] = [
+  "SYNC_NOW",
+  "CLEAR_CACHE",
+  "UPDATE_APP",
+  "POWER_ON",
+  "POWER_OFF",
+];
+
+/** Lịch áp dụng cho màn hình này, dù đặt riêng, theo nhóm, theo chi nhánh hay cho tất cả */
+const appliesTo = (target: PlaylistTargetDto, device: DeviceDto) =>
+  target.targetType === "ALL" ||
+  target.deviceId === device.id ||
+  (!!target.branchId && target.branchId === device.branchId) ||
+  (!!target.deviceGroupId && target.deviceGroupId === device.groupId);
 
 export default function DeviceDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const { data, isLoading, refetch } = useDeviceDetail(id);
-  const { data: screenshots, refetch: refetchScreenshots } = useDeviceScreenshots(id);
-  const { data: commands } = useDeviceCommands(id);
-  const { data: heartbeats } = useDeviceHeartbeats(id);
-  const { onSendCommand, isLoading: isSendingCommand } = useSendDeviceCommand();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { data: device, isLoading } = useDeviceDetail(id);
+  const targets = useAllPlaylistTargets();
 
-  const statusMeta =
-    data?.status && data.status in enumData.DEVICE_STATUS
-      ? enumData.DEVICE_STATUS[data.status as keyof typeof enumData.DEVICE_STATUS]
-      : {
-          name: data?.status || "-",
-          color: "#808080",
-        };
-
-  const handleScreenshot = async () => {
-    if (!data) return;
-    await onSendCommand({ deviceId: data.id, commandType: "SCREENSHOT" });
-    setTimeout(() => refetchScreenshots(), 5000);
-  };
-
-  if (isLoading || !data) {
+  if (isLoading) return <BaseView isLoading />;
+  if (!device) {
     return (
       <BaseView>
-        <div className="flex items-center justify-center p-12">
-          <Spinner className="size-8 text-primary" />
-        </div>
+        <EmptyState icon={MonitorOff} title="Không tìm thấy màn hình này">
+          <Button variant="outline" asChild>
+            <Link to={devicePaths.list}>Về danh sách</Link>
+          </Button>
+        </EmptyState>
       </BaseView>
     );
   }
 
-  const latestScreenshot = screenshots?.[0] || data.latestScreenshot || null;
+  const deviceTargets = targets.data.filter((t) => appliesTo(t, device));
 
   return (
-    <BaseView>
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <Button variant="outline" size="icon" onClick={() => router.back()}>
-          <ArrowLeft className="size-4" />
-        </Button>
-        <h1 className="text-xl font-semibold">{data.name}</h1>
-        <StatusTag value={statusMeta.name} color={statusMeta.color} />
-        <div className="ml-auto flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isSendingCommand}
-            onClick={handleScreenshot}
-          >
-            <Camera className="mr-2 size-4" />
-            Chụp màn hình
+    <BaseView
+      title={device.name}
+      className="flex flex-col"
+      meta={<DeviceStatusTag status={device.status} />}
+      actions={!device.isDeleted && <HeaderButtons device={device} />}
+      tabs={[
+        {
+          key: "overview",
+          title: "Tổng quan",
+          content: <DeviceOverview device={device} targets={deviceTargets} />,
+        },
+        {
+          key: "schedule",
+          title: "Lịch phát",
+          content: (
+            <TargetTable
+              showPlaylist
+              data={deviceTargets}
+              loading={targets.isLoading}
+              error={targets.error}
+              onRowClick={(row) => navigate(playlistPaths.schedule(row.playlistId))}
+            />
+          ),
+        },
+        {
+          key: "commands",
+          title: "Lệnh đã gửi",
+          content: <DeviceCommandsTable deviceId={device.id} />,
+        },
+        {
+          key: "heartbeats",
+          title: "Nhịp thiết bị",
+          content: <DeviceHeartbeats deviceId={device.id} />,
+        },
+        {
+          key: "logs",
+          title: "Lịch sử thao tác",
+          content: (
+            <div className="w-full max-w-3xl p-5">
+              <ActionLog functionType="DeviceEntity" functionId={device.id} />
+            </div>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+function HeaderButtons({ device }: { device: DeviceDto }) {
+  const command = useDeviceCommand();
+  const button = (code: DeviceCommandCode) => {
+    const { label, icon: Icon } = deviceCommands[code];
+    return (
+      <Button
+        variant="outline"
+        disabled={command.isLoading}
+        className="max-md:hidden"
+        onClick={() => command.run(code, [device])}
+      >
+        <Icon />
+        {label}
+      </Button>
+    );
+  };
+  const menuItem = (code: DeviceCommandCode, className?: string) => {
+    const { label, icon: Icon, destructive } = deviceCommands[code];
+    return (
+      <DropdownMenuItem
+        key={code}
+        className={className}
+        variant={destructive ? "destructive" : "default"}
+        onSelect={() => command.run(code, [device])}
+      >
+        <Icon />
+        {label}
+      </DropdownMenuItem>
+    );
+  };
+
+  return (
+    <>
+      {button("SCREENSHOT")}
+      {button("REBOOT")}
+      <Button variant="outline" asChild>
+        <Link to={devicePaths.edit(device.id)}>
+          <Pencil />
+          Sửa
+        </Link>
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon" aria-label="Lệnh khác">
+            <MoreHorizontal />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            <RefreshCw className="mr-2 size-4" />
-            Làm mới
-          </Button>
-          <RowActions
-            actions={[
-              CommonActions.update(
-                () =>
-                  router.push(
-                    ROUTES.MAIN.DEVICE_MANAGER.children.DEVICE_LIST.children.EDIT_DEVICE.path.replace(
-                      ":id",
-                      data.id,
-                    ),
-                  ),
-                "Chỉnh sửa",
-              ),
-            ]}
-          />
-        </div>
-      </div>
-
-      <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="overview" className="gap-1.5">
-            <Info className="size-4" /> Tổng quan
-          </TabsTrigger>
-          <TabsTrigger value="screenshots" className="gap-1.5">
-            <Camera className="size-4" /> Ảnh chụp màn hình
-          </TabsTrigger>
-          <TabsTrigger value="commands" className="gap-1.5">
-            <Terminal className="size-4" /> Lệnh
-          </TabsTrigger>
-          <TabsTrigger value="heartbeats" className="gap-1.5">
-            <Monitor className="size-4" /> Heartbeat
-          </TabsTrigger>
-          <TabsTrigger value="logs" className="gap-1.5">
-            <History className="size-4" /> Lịch sử
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Màn hình & trạng thái</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <InfoItem label="Loại màn hình" value={data.screenType} />
-                <InfoItem label="Trạng thái" value={statusMeta.name} />
-                <InfoItem label="Bố cục hiện tại" value={data.currentLayoutName} />
-                <InfoItem label="Mô tả" value={data.description} />
-                <InfoItem label="Hướng hiển thị" value={data.orientation} />
-                <InfoItem label="Độ phân giải" value={data.screenResolutions?.name} />
-                <InfoItem
-                  label="Ảnh chụp màn hình mới nhất"
-                  value={
-                    latestScreenshot?.imageUrl ? (
-                      <img
-                        src={latestScreenshot.imageUrl}
-                        alt="Screenshot"
-                        className="mt-1 max-h-40 rounded border"
-                      />
-                    ) : (
-                      "Chưa có"
-                    )
-                  }
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Lưu trữ & hiệu năng</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <InfoItem label="Phiên bản" value={data.appVersion} />
-                <InfoItem label="Có được hỗ trợ không" value={data.isSupported ? "Có" : "Không"} />
-                <InfoItem label="Lệnh cuối cùng" value={data.lastCommandType} />
-                <InfoItem label="Thời gian lệnh cuối" value={formatDateTime(data.lastCommandAt)} />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Thiết bị & mạng</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <InfoItem label="Tên thiết bị" value={data.name} />
-                <InfoItem label="Mã thiết bị" value={data.deviceCode} />
-                <InfoItem label="Địa chỉ IP" value={data.ipAddress} />
-                <InfoItem label="Chi nhánh" value={data.branch?.name} />
-                <InfoItem label="Lần cuối đăng nhập" value={formatDateTime(data.lastLoginAt)} />
-                <InfoItem label="Ping gần nhất" value={formatDateTime(data.lastPingAt)} />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Phần cứng & hệ điều hành</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <InfoItem label="Loại OS" value={data.osType} />
-                <InfoItem label="Phiên bản hệ điều hành" value={data.osVersion} />
-                <InfoItem label="Bộ SDK hệ điều hành" value={data.osSdk} />
-                <InfoItem label="Nhà sản xuất" value={data.manufacturer} />
-                <InfoItem label="Thương hiệu" value={data.brand} />
-                <InfoItem label="Model" value={data.model} />
-                <InfoItem label="Ngoài trời?" value={data.isOutdoor ? "Có" : "Không"} />
-                <InfoItem label="ID tuỳ chỉnh" value={data.customId} />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Cấu hình CMS</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <InfoItem label="Mặc định xen kẽ" value={data.defaultInterleave ? "Có" : "Không"} />
-                <InfoItem
-                  label="Cảnh báo qua email"
-                  value={data.emailAlertsEnabled ? "Có" : "Không"}
-                />
-                <InfoItem
-                  label="Cấu hình màn hình"
-                  value={data.screenConfig ? JSON.stringify(data.screenConfig) : "-"}
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="screenshots">
-          <Card>
-            <CardContent className="pt-6">
-              {!screenshots?.length ? (
-                <p className="text-muted-foreground text-sm">
-                  Chưa có ảnh chụp màn hình. Nhấn &quot;Chụp màn hình&quot; để yêu cầu Player gửi
-                  ảnh.
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {screenshots.map((ss) => (
-                    <div key={ss.id} className="space-y-2">
-                      <img src={ss.imageUrl} alt="Screenshot" className="w-full rounded border" />
-                      <p className="text-xs text-muted-foreground">
-                        {formatDateTime(ss.createdAt)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="commands">
-          <Card>
-            <CardContent className="pt-6">
-              {!commands?.length ? (
-                <p className="text-muted-foreground text-sm">Chưa có lệnh nào</p>
-              ) : (
-                <div className="space-y-2">
-                  {commands.map((cmd) => (
-                    <div
-                      key={cmd.id}
-                      className="flex items-center justify-between border rounded p-3 text-sm"
-                    >
-                      <div>
-                        <p className="font-medium">{cmd.commandType}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDateTime(cmd.createdAt)}
-                        </p>
-                      </div>
-                      <StatusTag value={cmd.status} />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="heartbeats">
-          <Card>
-            <CardContent className="pt-6">
-              {!heartbeats?.length ? (
-                <p className="text-muted-foreground text-sm">Chưa có dữ liệu heartbeat</p>
-              ) : (
-                <div className="space-y-2">
-                  {heartbeats.slice(0, 20).map((hb) => (
-                    <div
-                      key={hb.id}
-                      className="grid grid-cols-2 md:grid-cols-4 gap-2 border rounded p-3 text-sm"
-                    >
-                      <span>CPU: {hb.cpuUsage} %</span>
-                      <span>RAM: {hb.ramUsage} %</span>
-                      <span>Storage: {hb.storageFreeMb} MB</span>
-                      <span className="text-muted-foreground text-xs">
-                        {formatDateTime(hb.createdAt)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="logs">
-          <ActionLog
-            functionType="DeviceEntity"
-            functionId={data.id}
-            title={`Lịch sử thao tác: ${data.name}`}
-          />
-        </TabsContent>
-      </Tabs>
-    </BaseView>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-52">
+          {menuItem("SCREENSHOT", "md:hidden")}
+          {menuItem("REBOOT", "md:hidden")}
+          {MENU_COMMANDS.map((code) => menuItem(code))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 }

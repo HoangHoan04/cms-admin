@@ -152,24 +152,12 @@ const request = async <T>(
 const rootApiService = {
   get: <T>(url: string, headers?: Record<string, string>, timeout?: number) =>
     request<T>(url, "GET", { headers, timeout }),
-  post: <T>(
-    url: string,
-    body?: any,
-    headers?: Record<string, string>,
-    timeout?: number,
-  ) => request<T>(url, "POST", { body, headers, timeout }),
-  put: <T>(
-    url: string,
-    body?: any,
-    headers?: Record<string, string>,
-    timeout?: number,
-  ) => request<T>(url, "PUT", { body, headers, timeout }),
-  patch: <T>(
-    url: string,
-    body?: any,
-    headers?: Record<string, string>,
-    timeout?: number,
-  ) => request<T>(url, "PATCH", { body, headers, timeout }),
+  post: <T>(url: string, body?: any, headers?: Record<string, string>, timeout?: number) =>
+    request<T>(url, "POST", { body, headers, timeout }),
+  put: <T>(url: string, body?: any, headers?: Record<string, string>, timeout?: number) =>
+    request<T>(url, "PUT", { body, headers, timeout }),
+  patch: <T>(url: string, body?: any, headers?: Record<string, string>, timeout?: number) =>
+    request<T>(url, "PATCH", { body, headers, timeout }),
   delete: <T>(url: string, headers?: Record<string, string>, timeout?: number) =>
     request<T>(url, "DELETE", { headers, timeout }),
   postWithProgress: <T>(

@@ -65,6 +65,17 @@ export function formatTotalDuration(seconds: number): string {
   return `${h}h ${m}m`;
 }
 
+/** Tổng thời lượng bằng chữ, ví dụ "54 giờ 12 phút" hoặc "35 giây" */
+export const formatDurationText = (seconds: number) => {
+  const total = Math.round(seconds);
+  if (total < 60) return `${total} giây`;
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return [hours && `${hours.toLocaleString("vi-VN")} giờ`, minutes && `${minutes} phút`]
+    .filter(Boolean)
+    .join(" ");
+};
+
 /**
  * Format ngày giờ theo định dạng tùy chọn (dùng dayjs).
  * @param dateInput - Chuỗi/Date/null/undefined đầu vào.

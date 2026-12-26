@@ -34,9 +34,7 @@ export default function AttentionList() {
           <item.icon className={cn("size-4 shrink-0", iconTone[item.tone])} />
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{item.title}</p>
-            {item.detail && (
-              <p className="truncate text-xs text-muted-foreground">{item.detail}</p>
-            )}
+            {item.detail && <p className="truncate text-xs text-muted-foreground">{item.detail}</p>}
           </div>
           <Button variant="outline" size="sm" asChild>
             <Link to={item.path} aria-label={`${item.action}: ${item.title}`}>

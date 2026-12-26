@@ -9,10 +9,47 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { StatusTag } from "@/components/ui/status-tag";
-import { getActionType } from "@/config/status";
+import { getActionType, getLogSubject } from "@/config/status";
 import type { ActionLogDto } from "@/dto";
 
-const HIDDEN_KEYS = new Set(["updatedAt", "createdAt", "updatedBy", "createdBy", "version"]);
+const HIDDEN_KEYS = new Set([
+  "id",
+  "companyId",
+  "updatedAt",
+  "createdAt",
+  "updatedBy",
+  "createdBy",
+  "version",
+]);
+
+/** Tên dễ hiểu của các trường hay gặp, trường khác giữ nguyên tên kỹ thuật */
+const FIELD_NAMES: Record<string, string> = {
+  name: "Tên",
+  title: "Tiêu đề",
+  code: "Mã",
+  description: "Mô tả",
+  isDeleted: "Đã tắt",
+  status: "Trạng thái",
+  approvalStatus: "Trạng thái duyệt",
+  width: "Chiều rộng",
+  height: "Chiều cao",
+  orientation: "Hướng",
+  zonesJson: "Các vùng",
+  fullName: "Họ tên",
+  email: "Email",
+  phone: "Số điện thoại",
+  address: "Địa chỉ",
+  branchId: "Chi nhánh",
+  groupId: "Nhóm thiết bị",
+  layoutId: "Bố cục",
+  startTime: "Giờ bắt đầu",
+  endTime: "Giờ kết thúc",
+  startDate: "Ngày bắt đầu",
+  endDate: "Ngày kết thúc",
+  priority: "Mức ưu tiên",
+  duration: "Thời lượng",
+  rejectReason: "Lý do từ chối",
+};
 
 const show = (value: unknown): string => {
   if (value === undefined || value === null || value === "") return "Trống";
@@ -51,6 +88,7 @@ export default function ActionLogDetail({
           items={[
             { label: "Người thực hiện", value: <PersonCell name={log.createdByName} /> },
             { label: "Hành động", value: <StatusTag tone={type.tone} value={type.name} /> },
+            { label: "Đối tượng", value: getLogSubject(log.functionType) },
             { label: "Thời gian", value: formatDateTime(log.createdAt, "HH:mm:ss DD/MM/YYYY") },
             { label: "Địa chỉ IP", value: log.ipAddress, mono: true },
             { label: "Ghi chú", value: log.createdNote, hidden: !log.createdNote },
@@ -69,7 +107,7 @@ export default function ActionLogDetail({
               <tbody>
                 {changes.map((c) => (
                   <tr key={c.key} className="border-t border-border align-top">
-                    <td className="px-3 py-2 font-mono text-xs leading-5 break-words">{c.key}</td>
+                    <td className="px-3 py-2 break-words">{FIELD_NAMES[c.key] ?? c.key}</td>
                     <td className="px-3 py-2 break-words text-muted-foreground">
                       {show(c.before)}
                     </td>

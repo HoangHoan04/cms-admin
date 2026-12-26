@@ -19,4 +19,7 @@ export interface ActionLogFilterDto {
   actionType?: string;
   functionType?: string;
   functionId?: string;
+  description?: string;
+  fromDate?: string;
+  toDate?: string;
 }

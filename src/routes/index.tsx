@@ -13,7 +13,7 @@ import MediaManagerPage from "@/pages/main/content-manager/media-manager";
 import DeviceGroupManagerPage from "@/pages/main/device-manager/device-group-manager";
 import DeviceManagerPage from "@/pages/main/device-manager/device-list";
 import DeviceDetailPage from "@/pages/main/device-manager/device-list/detail";
-import EditDevicePage from "@/pages/main/device-manager/device-list/edit";
+import EditDevicePage from "@/pages/main/device-manager/device-list/EditDevicePage";
 import DeviceMonitorPage from "@/pages/main/device-manager/device-monitor";
 import DevicePendingPage from "@/pages/main/device-manager/device-pending";
 import HomePage from "@/pages/main/home";

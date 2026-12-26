@@ -79,7 +79,8 @@ export default function RoleFormDialog({ id, onClose }: { id?: string; onClose: 
         }
         const res = await onCreateRole(values as CreateRoleDto);
         onClose();
-        if (canAssign) navigate(res.data?.id ? `${permissionPath}?role=${res.data.id}` : permissionPath);
+        if (canAssign)
+          navigate(res.data?.id ? `${permissionPath}?role=${res.data.id}` : permissionPath);
       }}
     />
   );
