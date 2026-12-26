@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { authService } from "@/services";
-import { useUser } from "@/store/authStore";
 import { useToast } from "@/store/toastStore";
 import { type FormEvent, useState } from "react";
 
@@ -34,7 +33,6 @@ export default function ChangePasswordDialog({ open, onOpenChange }: Props) {
 }
 
 function ChangePasswordForm({ onDone }: { onDone: () => void }) {
-  const user = useUser();
   const { showToast } = useToast();
   const [form, setForm] = useState({ current: "", next: "", confirm: "" });
   const [submitted, setSubmitted] = useState(false);
@@ -60,8 +58,7 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
     setSaving(true);
     try {
       await authService.changePassword({
-        userId: user?.id,
-        oldPassword: form.current,
+        currentPassword: form.current,
         newPassword: form.next,
       });
       showToast({ type: "success", message: "Đã đổi mật khẩu" });

@@ -1,5 +1,6 @@
 import type {
   CreateEmployeeDto,
+  EmployeeAccountDto,
   EmployeeDto,
   EmployeeSelectDto,
   FilterEmployeeDto,
@@ -55,7 +56,7 @@ export const useCreateEmployee = () => {
   const { mutateAsync: onCreateEmployee, isPending: isLoading } = useMutation({
     mutationFn: (data: CreateEmployeeDto) =>
       rootApiService.post(API_ENDPOINTS.EMPLOYEE.CREATE, data) as Promise<
-        SuccessResponse<EmployeeDto>
+        SuccessResponse<EmployeeDto> & { account: EmployeeAccountDto }
       >,
 
     onSuccess: (res) => {

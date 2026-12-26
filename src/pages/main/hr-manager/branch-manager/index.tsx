@@ -106,7 +106,7 @@ export default function BranchManagerPage() {
             rows={data}
             fileKey="chi_nhanh"
             importEndpoint={API_ENDPOINTS.BRANCH.IMPORT_EXCEL}
-            onImported={refetch}
+            onImported={() => refetch()}
           />
           {addButton}
         </>

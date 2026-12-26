@@ -3,13 +3,15 @@ import { enumData } from "@/common/enums";
 import { toOptions } from "@/components/common/OptionList";
 import BaseView from "@/components/layout/BaseView";
 import { FormCustom, type FormSection, type FormValues } from "@/components/layout/FormCustom";
-import type { CreateEmployeeDto, EmployeeDto } from "@/dto";
+import type { CreateEmployeeDto, EmployeeAccountDto, EmployeeDto } from "@/dto";
 import { useSelectBoxBranch } from "@/hooks/branch";
 import { useSelectBoxCompany } from "@/hooks/company";
 import { useSelectBoxDepartment } from "@/hooks/department";
 import { useCreateEmployee, useEmployeeDetail, useUpdateEmployee } from "@/hooks/employee";
 import { useUser } from "@/store/authStore";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { NewAccountsDialog } from "../NewAccountsDialog";
 
 const listPath = ROUTES.MAIN.HR_MANAGER.children.EMPLOYEE_MANAGER.path;
 
@@ -24,6 +26,8 @@ export default function EmployeeFormPage() {
   const { data: departments, isLoading: loadingDepartments } = useSelectBoxDepartment();
   const { onCreateEmployee, isLoading: creating } = useCreateEmployee();
   const { onUpdateEmployee, isLoading: updating } = useUpdateEmployee();
+
+  const [created, setCreated] = useState<{ account: EmployeeAccountDto; leave: boolean }>();
 
   const sections: FormSection[] = [
     {
@@ -120,7 +124,10 @@ export default function EmployeeFormPage() {
     },
   ];
 
-  const create = (values: FormValues) => onCreateEmployee(values as CreateEmployeeDto);
+  const create = async (values: FormValues, leave: boolean) => {
+    const { account } = await onCreateEmployee(values as CreateEmployeeDto);
+    setCreated({ account, leave });
+  };
 
   return (
     <BaseView isLoading={isLoading} className="overflow-hidden">
@@ -133,14 +140,27 @@ export default function EmployeeFormPage() {
         }
         saving={creating || updating}
         submitText={id ? "Lưu thay đổi" : "Thêm nhân viên"}
-        submitAndReset={id ? undefined : { label: "Lưu và thêm tiếp", onSubmit: create }}
+        submitAndReset={
+          id
+            ? undefined
+            : { label: "Lưu và thêm tiếp", onSubmit: (values) => create(values, false) }
+        }
         onCancel={() => navigate(-1)}
         onSubmit={async (values) => {
-          if (id) await onUpdateEmployee({ ...(values as EmployeeDto), id });
-          else await create(values);
+          if (!id) return create(values, true);
+          await onUpdateEmployee({ ...(values as EmployeeDto), id });
           navigate(listPath);
         }}
       />
+      {created && (
+        <NewAccountsDialog
+          accounts={[created.account]}
+          onClose={() => {
+            setCreated(undefined);
+            if (created.leave) navigate(listPath);
+          }}
+        />
+      )}
     </BaseView>
   );
 }

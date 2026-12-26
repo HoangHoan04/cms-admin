@@ -18,7 +18,8 @@ interface ExcelButtonsProps<T> {
   /** Phần cuối tên tệp, ví dụ "chi_nhanh" */
   fileKey: string;
   importEndpoint?: string;
-  onImported?: () => unknown;
+  /** Nhận nguyên phản hồi của máy chủ sau khi nhập xong */
+  onImported?: (res: SuccessResponse) => unknown;
 }
 
 /** Nút "Nhập Excel" (kèm tải tệp mẫu) và "Xuất Excel" trên tiêu đề trang */
@@ -41,7 +42,7 @@ export default function ExcelButtons<T>({
       body.append("file", file);
       const res = await rootApiService.post<SuccessResponse>(importEndpoint, body);
       showToast({ type: "success", message: res.message || "Đã nhập xong tệp Excel" });
-      await onImported?.();
+      await onImported?.(res);
     } catch (err) {
       showToast({
         type: "error",
