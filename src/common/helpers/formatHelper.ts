@@ -208,9 +208,7 @@ export const parseDateVN = (dateStr: string) => {
 export const findDuplicates = (arr: any[], key: string): string[] => {
   const seen: { [key: string]: boolean } = {};
   const duplicates: string[] = [];
-  let array = [];
-  array = arr;
-  for (const prop of array) {
+  for (const prop of arr) {
     if (seen[prop[key]]) {
       if (!duplicates.includes(prop[key])) {
         duplicates.push(prop[key]);

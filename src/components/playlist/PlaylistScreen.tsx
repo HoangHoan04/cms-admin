@@ -81,7 +81,7 @@ function ZoneMedia({
         muted
         playsInline
         preload="auto"
-        className="size-full object-cover"
+        className="size-full object-contain"
       />
     );
   }
@@ -95,5 +95,13 @@ function ZoneMedia({
       />
     );
   }
-  return <MediaThumb media={media} width={1280} className="size-full" iconClassName="size-8" />;
+  // Màn hình thật giữ nguyên tỉ lệ media và để đen phần thừa, bản xem trước phải giống vậy
+  return (
+    <MediaThumb
+      media={media}
+      width={1280}
+      className="size-full bg-transparent object-contain"
+      iconClassName="size-8"
+    />
+  );
 }

@@ -27,7 +27,9 @@ export default function ScheduleAssignPage() {
   const confirm = useConfirm();
   const { data: playlist, isLoading } = usePlaylistDetail(playlistId);
   const { data: items = [] } = useListPlaylistItems(playlistId ? { playlistId } : null);
-  const targets = useListPlaylistTargets(playlistId);
+  const approved = playlist?.approvalStatus === "APPROVED";
+  // Máy chủ báo lỗi khi hỏi lịch của danh sách phát chưa duyệt
+  const targets = useListPlaylistTargets(approved ? playlistId : undefined);
   const { onToggleTargetStatus } = useTogglePlaylistTargetStatus();
   const { onDeleteTarget } = useDeletePlaylistTarget();
   const [form, setForm] = useState<{ target?: PlaylistTargetDto } | null>(null);
@@ -42,7 +44,6 @@ export default function ScheduleAssignPage() {
   }
 
   const zones = playlist.layout?.zonesJson ?? [];
-  const approved = playlist.approvalStatus === "APPROVED";
   const addButton = approved && (
     <Button onClick={() => setForm({})}>
       <Plus />

@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
 import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type FormValues = Record<string, any>;
 
 export interface FormField {
